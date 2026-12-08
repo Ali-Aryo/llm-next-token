@@ -77,7 +77,13 @@ Leave that terminal open. It's ready when it says the server is listening.
 llama-server -hf mradermacher/Qwen2.5-7B-GGUF:Q4_K_M --port 8081 -c 2048
 ```
 
-Qwen2.5-3B and -7B share one tokenizer, so comparing them shows the effect of size alone; comparing either with GPT-2 also shows a different tokenizer (151,936 tokens vs. 50,257, and "unbelievable" splits as un·belie·vable vs. un·bel·iev·able). Any GGUF model llama.cpp supports works; prefer base models over instruct/chat models, whose tuning skews the raw next-token odds.
+**A model from another company:** Gemma 3 4B base by Google (about 2.5 GB, fits in 8 GB like the 3B). `--no-mmproj` skips its image-reading add-on, which this app doesn't use. Connect `http://localhost:8082`:
+
+```bash
+llama-server -hf mradermacher/gemma-3-4b-pt-GGUF:Q4_K_M --no-mmproj --port 8082 -c 2048
+```
+
+Qwen2.5-3B and -7B share one tokenizer, so comparing them shows the effect of size alone. GPT-2 and Gemma each bring their own tokenizer: 50,257 tokens for GPT-2, 151,936 for Qwen and 262,144 for Gemma, and "unbelievable" splits as un·bel·iev·able, un·belie·vable and un·bel·ievable. Any GGUF model llama.cpp supports works; prefer base models over instruct/chat models, whose tuning skews the raw next-token odds.
 
 **Notes**
 - *Privacy:* llama-server listens on `127.0.0.1` by default, so nothing outside your computer can reach it. Don't add `--host 0.0.0.0`.

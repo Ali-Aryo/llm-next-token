@@ -1,0 +1,24 @@
+llama-server verification — 2026-12-08T22:26:23.938Z
+endpoint: http://localhost:8083
+model:    gemma-3-4b-pt (Q4_K_M)  [mradermacher/gemma-3-4b-pt-GGUF:Q4_K_M]
+vocab:    262144
+start token for empty text: <bos>
+
+prompt                              N=100 cold  N=100 warm  N=20 warm  top-1            p      Σtop100  tokens  round-trip
+""                                       27 ms       14 ms      15 ms  "<h1>"             9.6%    95.8%       0  ok
+"The"                                    17 ms       17 ms      15 ms  " "               23.1%    76.0%       1  ok
+"The capital of France is"               31 ms       31 ms      31 ms  " a"              22.7%    92.2%       5  ok
+"Once upon a"                            20 ms       19 ms      17 ms  " time"           98.9%    99.8%       3  ok
+"I love my"                              18 ms       17 ms      18 ms  " new"            29.1%    83.9%       3  ok
+"Hello, world!"                          20 ms       18 ms      18 ms  "\n\n"            26.1%    97.8%       4  ok
+"1, 2, 3, 4,"                            30 ms       29 ms      31 ms  " "               90.9%    98.6%      11  ok
+"The year was 1999 and"                  33 ms       31 ms      32 ms  " the"            27.7%    94.2%       9  ok
+"Dear Sir,\n\nI am writing to"           32 ms       30 ms      30 ms  " you"            31.1%    96.5%       8  ok
+"To be or not to be, that is the"        31 ms       30 ms      30 ms  " question"       94.9%    98.7%      10  ok
+"She said: \""                           18 ms       19 ms      17 ms  "I"               28.1%    95.5%       4  ok
+"The café was"                           20 ms       18 ms      17 ms  " a"               5.9%    87.6%       3  ok
+"In a shocking finding, scientist…       35 ms       31 ms      33 ms  " the"            41.0%    88.1%      51  ok
+
+median latency: N=100 cold 27 ms, N=100 warm 19 ms, N=20 warm 18 ms
+temperature independence (T=1 vs T=0.3, top-20 on "The capital of France is"): max |Δp| = 0.00e+0
+"I love my " tokenizes as: I | ␣love | ␣my | ␣

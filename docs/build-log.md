@@ -17,6 +17,7 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 | A7 | [`compare-token-strips-unbelievable.jpg`](artefacts/compare-token-strips-unbelievable.jpg) | Same word, different tokenizers: GPT-2 splits "unbelievable" into un · bel · iev · able (4), both Qwens into un · belie · vable (3). No column can finish the word from its own list, and each says so instead of inventing numbers. |
 | A8 | [`temperature-estimate-2026-12-08.txt`](artefacts/temperature-estimate-2026-12-08.txt) | Decision moment: three ways to estimate temperature from a top-100 list, scored against GPT-2's exact softmax. The first version ("holdRest") is 26 points off (median) at T = 0.3; the one shipped is exact at T = 1 and within 1.8 points (median) at every T. |
 | A9 | [`verify-local-Qwen2.5-7B-2026-12-08.txt`](artefacts/verify-local-Qwen2.5-7B-2026-12-08.txt) | QA for the 7B (Q4_K_M): same checks as A5. Round-trips 13/13, raw probabilities (identical at T = 1 and T = 0.3), median 23 ms per call warm. |
+| A10 | [`verify-local-gemma-3-4b-pt-2026-12-08.txt`](artefacts/verify-local-gemma-3-4b-pt-2026-12-08.txt) | QA for Gemma 3 4B base (Q4_K_M): round-trips 13/13, raw probabilities, median 19 ms per call warm. Vocab 262,144. |
 
 ---
 
@@ -151,4 +152,14 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 | "The capital of France is" | ␣the 8.6% | ␣Paris 50.7% | ␣Paris 43.9% |
 
 Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3B and spreads more probability over quiz-style blanks (A6). Checked in the dev server with all three columns live (A6, A7); 3 columns fit side by side at 1400 px.
+
+### 2026-12-08 — Gemma 3 4B as a third local model
+
+**Request (Ali).** Add a non-Qwen model to the setup guide, under the 7B.
+
+**Choice.** Gemma 4 exists, but its smallest base model with an ungated GGUF ("E4B") has 7.5B raw parameters, over Ali's 7B cap, so the guide uses **Gemma 3 4B base**: `mradermacher/gemma-3-4b-pt-GGUF:Q4_K_M` (ungated, `base_model` = `google/gemma-3-4b-pt`, 3.9B parameters, 2.5 GB). Google's own repo is gated behind a licence click; this re-upload is not. `--no-mmproj` is in the command because `-hf` otherwise also downloads Gemma's image-reading add-on, which the app doesn't use.
+
+**Checked live (port 8083, next to Qwen2.5-3B).** No code changes were needed for the model itself: the name, the vocab size (262,144) and the start token (`<bos>`) all come from the server. "unbelievable" splits a third way, un · bel · ievable (Qwen: un · belie · vable; GPT-2: un · bel · iev · able). Column title is the raw repo name, "gemma-3-4b-pt", left for the UI pass.
+
+**Bug in the verify script, found on Gemma.** `verify:local` flagged Gemma as "not raw": its probabilities differed by 1.3e-4 between T = 1 and T = 0.3. Requests repeated at the *same* T = 1 differed by 2.0e-4 depending only on what was in the server's prompt cache, and with the cache off T = 1 and T = 0.3 were identical. So the check was measuring cache noise. *Fix:* the temperature probe now runs both requests one after the other with `cache_prompt: false` and compares by token id. Gemma and Qwen2.5-3B both pass with max |Δp| = 0. (The app keeps the prompt cache on; differences of 1e-4 are invisible in the bars.)
 

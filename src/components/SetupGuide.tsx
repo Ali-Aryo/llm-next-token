@@ -19,6 +19,10 @@ const INSTALL: Record<Os, { cmd: string; note: string }> = {
 const serve = (size: '3B' | '7B', port: number) =>
   `llama-server -hf mradermacher/Qwen2.5-${size}-GGUF:Q4_K_M --port ${port} -c 2048`
 
+/** Gemma 3 4B base. --no-mmproj skips the image-reading add-on, which this page doesn't use. */
+const serveGemma = (port: number) =>
+  `llama-server -hf mradermacher/gemma-3-4b-pt-GGUF:Q4_K_M --no-mmproj --port ${port} -c 2048`
+
 function guessOs(): Os {
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
   if (/Windows/i.test(ua)) return 'windows'
@@ -52,6 +56,7 @@ export function SetupGuide({ port }: { port: number }) {
   const [os, setOs] = useState<Os>(guessOs)
   const address = `http://localhost:${port}`
   const bigPort = port + 1
+  const gemmaPort = port + 2
   return (
     <div className="setup-guide">
       <div className="tabs" role="tablist" aria-label="Operating system">
@@ -105,6 +110,13 @@ export function SetupGuide({ port }: { port: number }) {
             in a second window on its own port, then connect{' '}
             <span className="mono">http://localhost:{bigPort}</span>.
             <Command cmd={serve('7B', bigPort)} />
+          </li>
+          <li>
+            <strong>A model from another company (Gemma 3 4B by Google, about 2.5 GB):</strong>{' '}
+            fits in 8 GB of memory, like the 3B. Its tokenizer is different from Qwen's and
+            GPT-2's, so the same text splits into different pieces. Start it in another window,
+            then connect <span className="mono">http://localhost:{gemmaPort}</span>.
+            <Command cmd={serveGemma(gemmaPort)} />
           </li>
           <li>
             <strong>Other models:</strong> any GGUF model llama.cpp supports works, up to whatever

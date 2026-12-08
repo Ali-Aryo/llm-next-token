@@ -60,7 +60,9 @@ async function rawCompletion(base: string, prompt: string, temperature: number):
   const res = await fetch(`${base}/completion`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, n_predict: 1, n_probs: 20, temperature, cache_prompt: true }),
+    // No prompt cache: reusing a cached prefix shifts the numbers by ~1e-4 on its own
+    // (seen on Gemma 3 4B), which would hide what temperature does.
+    body: JSON.stringify({ prompt, n_predict: 1, n_probs: 20, temperature, cache_prompt: false }),
   })
   return res.json()
 }
@@ -141,10 +143,11 @@ for (const base of endpoints) {
 
   // Are the returned probabilities raw, i.e. independent of the request temperature?
   const probe = 'The capital of France is'
-  const [a, b] = await Promise.all([rawCompletion(base, probe, 1), rawCompletion(base, probe, 0.3)])
+  // One after the other, so both are evaluated the same way.
+  const a = await rawCompletion(base, probe, 1)
   const ta = parseCompletionTopN(a)
-  const tb = parseCompletionTopN(b)
-  const maxDiff = Math.max(...ta.map((t, i) => Math.abs(t.prob - (tb[i]?.prob ?? 0))))
+  const tb = new Map(parseCompletionTopN(await rawCompletion(base, probe, 0.3)).map((t) => [t.id, t.prob]))
+  const maxDiff = Math.max(...ta.map((t) => Math.abs(t.prob - (tb.get(t.id) ?? 0))))
   log(`temperature independence (T=1 vs T=0.3, top-20 on ${short(probe)}): max |Δp| = ${maxDiff.toExponential(2)}`)
   if (maxDiff > 1e-6) fail('returned probabilities change with the request temperature (not raw)')
 
