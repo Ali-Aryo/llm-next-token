@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "test": "node --test \"src/**/*.test.ts\"",
     "verify": "node scripts/verify/compare.mts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify:local": "node scripts/verify/local.mts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

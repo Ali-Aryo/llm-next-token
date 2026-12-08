@@ -12,6 +12,7 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 | A2 | [`weights-q8-once-upon-a.jpg`](artefacts/weights-q8-once-upon-a.jpg) vs. [`weights-fp16-once-upon-a.jpg`](artefacts/weights-fp16-once-upon-a.jpg) | Decision moment, side by side: "Once upon a" with the planned 8-bit weights (␣visit 8.9% first, ␣time 1.0% at #6) vs. fp16 (␣time 17.9%, PyTorch 17.7%). The reason the q8 default was rejected. |
 | A3 | [`reshuffle-1-m.jpg`](artefacts/reshuffle-1-m.jpg) → [`-2-mu`](artefacts/reshuffle-2-mu.jpg) → [`-3-mus`](artefacts/reshuffle-3-mus.jpg) | The partial-word rule: "…play with her m / mu / mus" → ␣mother 32% → ␣mum 37% → ␣music 35%, with the top-p line moving up as the options narrow. |
 | A4 | [`token-strip-unbelievable.jpg`](artefacts/token-strip-unbelievable.jpg) | Tokenization: "unbelievable" is one token with a leading space but four without (un·bel·iev·able, see entry below); "Antidisestablishmentarianism" → 5 pieces; 🎉 → three byte fragments ␣⟨F0 9F⟩ ⟨8E⟩ ⟨89⟩. |
+| A5 | [`verify-local-Qwen2.5-3B-2026-12-08.txt`](artefacts/verify-local-Qwen2.5-3B-2026-12-08.txt) | QA for the local column: Qwen2.5-3B (Q4_K_M) via llama-server on the 13 verify prompts. Sorted top-N with Σp ≤ 1, `/tokenize` round-trips on 13/13, returned probabilities identical at T = 1 and T = 0.3 (raw), ~12–25 ms per call. |
 
 ---
 
@@ -68,3 +69,32 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 - `vite build` copies onnxruntime-web's WASM (26.9 MB, 6.8 MB gzipped) into `dist/`, so Netlify serves it from the same origin. The model weights still come from the Hugging Face CDN.
 - Added `netlify.toml` (build `npm run build`, publish `dist`, long cache headers for hashed assets). Not deployed yet: waiting for Ali's go-ahead.
 - Production build (`npm run preview`) checked on a cold cache: worker and WASM load from `/assets`, the model downloads (~250 MB, about 20 s here), and predictions work. Safari/Firefox and the deployed site are still to check.
+
+### 2026-12-08 — Stage 2 plan and M4: local model provider core
+
+**Scope settled.** Stage 2 (local models via llama-server) started after Stage 1 was complete and verified, as planned on 2026-12-07; it stays a stretch goal behind the deployed GPT-2 column.
+
+**Decisions (Ali).**
+- *Model size cap:* Ali capped local models at **7B** and asked that other people can run their own model on Mac or Windows. *Done:* **Qwen2.5-3B base** (1.9 GB at Q4_K_M, fine on 8 GB laptops) is the recommended model in the setup guide; Ali's demo adds **Qwen2.5-7B base** on his M5 Pro. Both share one tokenizer, so 3B vs 7B shows the effect of size alone, and GPT-2 vs Qwen shows the effect of a different tokenizer. Repos: `mradermacher/Qwen2.5-3B-GGUF` / `-7B-GGUF` (ungated, `base_model` = `Qwen/Qwen2.5-3B` / `7B`, not instruct).
+- *Layout:* Ali chose a **compare mode** (editor full width, one column per model) over tabs, and a **selectable ghost-text source** with GPT-2 as the default.
+- *Setup:* one command on every OS, `llama-server -hf <repo>:Q4_K_M --port 8080 -c 2048` (install with `brew` on macOS, `winget` on Windows). One model per server/port; llama-server's multi-model router mode was skipped to keep instructions simple.
+
+**Decision moment: N = 100, not 20 (deviation from the spec).** The spec asks llama-server for the top 20 (`n_probs: 20`). The AI proposed requesting 100 and showing 20, because the partial-word filter and the temperature estimate can only use what the server returns. Measured on Qwen2.5-3B: median 12 ms for N = 100 vs. 12 ms for N = 20 (warm), so the wider search is free.
+
+**Findings from the live server (llama.cpp build b12977), each now handled in code.**
+- *Raw probabilities confirmed.* The `top_logprobs` list is identical at request temperature 1 and 0.3 (max |Δp| = 0), so the app's own temperature is the only one applied. For local columns it is an *estimate*: p^(1/T) renormalised over the top 100, holding the probability outside the top 100 fixed, so it is exact at T = 1 and continuous around it.
+- *Empty text.* Qwen adds no start-of-text token, so an empty prompt evaluates nothing and returns no probabilities. *Fix:* retry with the model's own `bos_token` from `/props` (`<|endoftext|>`), the same idea as GPT-2's empty context. Qwen's prediction from nothing is "Human" 39.5%, then "import" and "#": its training data starts many documents with chat transcripts and code.
+- *Text longer than the context.* With `-c 2048` the server rejects long prompts (`exceed_context_size_error`, reporting `n_ctx`). *Fix:* tokenize and send the last `n_ctx − 8` token ids, like GPT-2 keeping its last 1024 tokens. After the first overflow, longer contexts skip the failing request (7 → 3 server calls per keystroke).
+- *Model names.* `/v1/models` reports the `-hf` alias (`mradermacher/Qwen2.5-3B-GGUF:Q4_K_M`); the UI shows "Qwen2.5-3B · Q4_K_M".
+- *CORS.* The server echoes the request's `Origin` in `Access-Control-Allow-Origin`, so a hosted page can call it without extra flags.
+- *Run-to-run drift.* Repeated runs differ by up to about 0.1 percentage points (e.g. Σtop-100 for "I love my": 57.8% vs. 57.7%), likely from batching across the server's 4 slots. Far below anything visible in the bars.
+
+**Limitations found (to state in the UI).**
+- *Mid-word search is limited to the top 100.* At the very start of the text, "Onc" and "unbeliev" find no match in Qwen's top 100 (its start-of-text guesses are chat- and code-like), so the column falls back to the next token after the full text, labelled, instead of inventing numbers.
+- *The partial-word split follows GPT-2's pre-tokenizer.* Qwen splits digits and the space before them into separate tokens, so "1, 2, 3, 4, 5" (partial `␣5`) has no matching token and falls back. Same honest fallback.
+- Tokenizers really differ: Qwen splits "unbelievable" as un · belie · vable (GPT-2: un · bel · iev · able), and keeps ␣🙂 as one token, while GPT-2 splits emoji such as 🎉 into byte fragments (A4).
+
+**Browser access (researched for the UI design).** Chrome 142+ asks for Local Network Access permission when a public site calls `localhost` (Chrome 145 splits it into a `loopback-network` permission) and recommends triggering such requests from a user gesture. Safari has historically treated `http://localhost` as mixed content on HTTPS pages (WebKit bugs 171934, 279249). *Design:* nothing calls localhost on page load; a **Connect** button makes the first request. Safari behaviour is still to test on the deployed site.
+
+**QA.** 67 unit tests pass (`npm test`), including parsers checked against real captured `/completion` and `/tokenize` responses and the legacy `probs` format. `npm run verify:local` → artefact A5.
+

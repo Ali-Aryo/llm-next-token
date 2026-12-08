@@ -1,0 +1,25 @@
+llama-server verification — 2026-12-08T21:21:34.520Z
+endpoint: http://localhost:8080
+model:    Qwen2.5-3B (Q4_K_M)  [mradermacher/Qwen2.5-3B-GGUF:Q4_K_M]
+vocab:    151936
+start token for empty text: <|endoftext|>
+
+prompt                              N=100 cold  N=100 warm  N=20 warm  top-1            p      Σtop100  tokens  round-trip
+""                                       40 ms       13 ms      12 ms  "Human"           39.5%    81.4%       0  ok
+"The"                                    12 ms       15 ms      13 ms  " following"      37.6%    60.2%       1  ok
+"The capital of France is"               19 ms       17 ms      13 ms  " Paris"          51.0%    95.4%       5  ok
+"Once upon a"                            13 ms       12 ms      11 ms  " time"           96.7%    98.5%       3  ok
+"I love my"                              11 ms       11 ms      11 ms  " job"             8.0%    57.7%       3  ok
+"Hello, world!"                          11 ms       12 ms      12 ms  " This"           13.7%    74.2%       4  ok
+"1, 2, 3, 4,"                            12 ms       12 ms      12 ms  " "               92.5%    99.3%      11  ok
+"The year was 1999 and"                  12 ms       12 ms      12 ms  " the"            24.8%    70.5%       9  ok
+"Dear Sir,\n\nI am writing to"           12 ms       13 ms      13 ms  " you"            48.9%    94.0%       7  ok
+"To be or not to be, that is the"        13 ms       12 ms      13 ms  " question"       86.1%    94.1%      10  ok
+"She said: \""                           13 ms       12 ms      13 ms  "I"               38.2%    89.8%       4  ok
+"The café was"                           17 ms       14 ms      11 ms  " so"              5.6%    72.8%       3  ok
+"In a shocking finding, scientist…       14 ms       12 ms      13 ms  " the"            49.0%    86.9%      56  ok
+
+median latency: N=100 cold 13 ms, N=100 warm 12 ms, N=20 warm 12 ms
+temperature independence (T=1 vs T=0.3, top-20 on "The capital of France is"): max |Δp| = 0.00e+0
+"I love my " tokenizes as: I | ␣love | ␣my | ␣
+captured fixtures → src/model/fixtures/

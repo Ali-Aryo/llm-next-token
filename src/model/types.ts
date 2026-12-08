@@ -51,6 +51,38 @@ export interface PredictResult {
   topPIndex: number
   /** Probability mass (before renormalising) of all tokens that matched the partial word. */
   keptMass: number
+  /**
+   * Set only for top-N providers (llama-server), which return the N most likely
+   * tokens instead of the full vocab. Unset = exact, full-vocab result (GPT-2).
+   */
+  topN?: TopNInfo
+}
+
+export interface TopNInfo {
+  /** How many tokens the server returned (the search space for the partial-word filter). */
+  n: number
+  /** Raw probability (T = 1) covered by those N tokens. */
+  coveredMass: number
+  /** True when temperature ≠ 1, so the shown numbers are estimated from the top N. */
+  approxTemperature: boolean
+}
+
+/** One of the N most likely tokens from a top-N provider. `prob` is the raw T = 1 probability. */
+export interface TopToken {
+  id: number | null
+  /** Decoded text, including any leading space ('�' inside for byte fragments). */
+  token: string
+  /** Raw bytes when the server provides them, so byte fragments can be labelled honestly. */
+  bytes: number[] | null
+  prob: number
+}
+
+/** What a column header needs to describe its model. */
+export interface ColumnInfo {
+  name: string
+  where: 'browser' | 'local'
+  /** Vocabulary size, when known (used in copy like "top 20 of 151,665"). */
+  vocabSize: number | null
 }
 
 /** One column in the UI. Stage 2 adds local llama-server providers behind this interface. */

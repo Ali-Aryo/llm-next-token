@@ -1,0 +1,331 @@
+{
+  "index": 0,
+  "content": " Paris",
+  "tokens": [],
+  "id_slot": 0,
+  "stop": true,
+  "model": "mradermacher/Qwen2.5-3B-GGUF:Q4_K_M",
+  "tokens_predicted": 1,
+  "tokens_evaluated": 5,
+  "generation_settings": {
+    "seed": 4294967295,
+    "temperature": 1,
+    "dynatemp_range": 0,
+    "dynatemp_exponent": 1,
+    "top_k": 40,
+    "top_p": 0.949999988079071,
+    "min_p": 0.05000000074505806,
+    "top_n_sigma": -1,
+    "xtc_probability": 0,
+    "xtc_threshold": 0.10000000149011612,
+    "typical_p": 1,
+    "repeat_last_n": 64,
+    "repeat_penalty": 1,
+    "presence_penalty": 0,
+    "frequency_penalty": 0,
+    "dry_multiplier": 0,
+    "dry_base": 1.75,
+    "dry_allowed_length": 2,
+    "dry_penalty_last_n": 64,
+    "dry_sequence_breakers": [
+      "\n",
+      ":",
+      "\"",
+      "*"
+    ],
+    "mirostat": 0,
+    "mirostat_tau": 5,
+    "mirostat_eta": 0.10000000149011612,
+    "adaptive_target": -1,
+    "adaptive_decay": 0.8999999761581421,
+    "stop": [],
+    "max_tokens": 1,
+    "n_predict": 1,
+    "n_keep": 0,
+    "n_discard": 0,
+    "ignore_eos": false,
+    "stream": false,
+    "logit_bias": [],
+    "n_probs": 20,
+    "min_keep": 0,
+    "grammar": "",
+    "grammar_lazy": false,
+    "grammar_triggers": [],
+    "preserved_tokens": [],
+    "chat_format": "Content-only",
+    "reasoning_format": "deepseek",
+    "reasoning_in_content": false,
+    "generation_prompt": "",
+    "samplers": [
+      "penalties",
+      "dry",
+      "top_n_sigma",
+      "top_k",
+      "typ_p",
+      "top_p",
+      "min_p",
+      "xtc",
+      "temperature"
+    ],
+    "speculative.types": "none",
+    "timings_per_token": false,
+    "post_sampling_probs": false,
+    "backend_sampling": false,
+    "lora": []
+  },
+  "prompt": "The capital of France is",
+  "has_new_line": false,
+  "truncated": false,
+  "stop_type": "limit",
+  "stopping_word": "",
+  "tokens_cached": 5,
+  "timings": {
+    "cache_n": 4,
+    "prompt_n": 1,
+    "prompt_ms": 10.345,
+    "prompt_per_token_ms": 10.345,
+    "prompt_per_second": 96.66505558240695,
+    "predicted_n": 1,
+    "predicted_ms": 0.001,
+    "predicted_per_token_ms": 0,
+    "predicted_per_second": 0
+  },
+  "completion_probabilities": [
+    {
+      "id": 12095,
+      "token": " Paris",
+      "bytes": [
+        32,
+        80,
+        97,
+        114,
+        105,
+        115
+      ],
+      "logprob": -0.677230715751648,
+      "top_logprobs": [
+        {
+          "id": 12095,
+          "token": " Paris",
+          "bytes": [
+            32,
+            80,
+            97,
+            114,
+            105,
+            115
+          ],
+          "logprob": -0.677230715751648
+        },
+        {
+          "id": 1304,
+          "token": " __",
+          "bytes": [
+            32,
+            95,
+            95
+          ],
+          "logprob": -2.8478546142578125
+        },
+        {
+          "id": 32671,
+          "token": " ______",
+          "bytes": [
+            32,
+            95,
+            95,
+            95,
+            95,
+            95,
+            95
+          ],
+          "logprob": -3.074787139892578
+        },
+        {
+          "id": 2130,
+          "token": "____",
+          "bytes": [
+            95,
+            95,
+            95,
+            95
+          ],
+          "logprob": -3.1528549194335938
+        },
+        {
+          "id": 30743,
+          "token": " ____",
+          "bytes": [
+            32,
+            95,
+            95,
+            95,
+            95
+          ],
+          "logprob": -3.2594661712646484
+        },
+        {
+          "id": 198,
+          "token": "\n",
+          "bytes": [
+            10
+          ],
+          "logprob": -3.5094375610351562
+        },
+        {
+          "id": 279,
+          "token": " the",
+          "bytes": [
+            32,
+            116,
+            104,
+            101
+          ],
+          "logprob": -3.6394176483154297
+        },
+        {
+          "id": 7407,
+          "token": " located",
+          "bytes": [
+            32,
+            108,
+            111,
+            99,
+            97,
+            116,
+            101,
+            100
+          ],
+          "logprob": -3.894655227661133
+        },
+        {
+          "id": 510,
+          "token": ":\n",
+          "bytes": [
+            58,
+            10
+          ],
+          "logprob": -4.278892517089844
+        },
+        {
+          "id": 320,
+          "token": " (",
+          "bytes": [
+            32,
+            40
+          ],
+          "logprob": -4.326374053955078
+        },
+        {
+          "id": 264,
+          "token": " a",
+          "bytes": [
+            32,
+            97
+          ],
+          "logprob": -4.649850845336914
+        },
+        {
+          "id": 2598,
+          "token": " called",
+          "bytes": [
+            32,
+            99,
+            97,
+            108,
+            108,
+            101,
+            100
+          ],
+          "logprob": -4.832803726196289
+        },
+        {
+          "id": 271,
+          "token": "\n\n",
+          "bytes": [
+            10,
+            10
+          ],
+          "logprob": -4.856168746948242
+        },
+        {
+          "id": 1083,
+          "token": " also",
+          "bytes": [
+            32,
+            97,
+            108,
+            115,
+            111
+          ],
+          "logprob": -4.867530822753906
+        },
+        {
+          "id": 304,
+          "token": " in",
+          "bytes": [
+            32,
+            105,
+            110
+          ],
+          "logprob": -4.948605537414551
+        },
+        {
+          "id": 3979,
+          "token": "________",
+          "bytes": [
+            95,
+            95,
+            95,
+            95,
+            95,
+            95,
+            95,
+            95
+          ],
+          "logprob": -4.979074478149414
+        },
+        {
+          "id": 659,
+          "token": " .",
+          "bytes": [
+            32,
+            46
+          ],
+          "logprob": -5.135223388671875
+        },
+        {
+          "id": 1447,
+          "token": ":\n\n",
+          "bytes": [
+            58,
+            10,
+            10
+          ],
+          "logprob": -5.159948348999023
+        },
+        {
+          "id": 25,
+          "token": ":",
+          "bytes": [
+            58
+          ],
+          "logprob": -5.250144958496094
+        },
+        {
+          "id": 65892,
+          "token": " _____",
+          "bytes": [
+            32,
+            95,
+            95,
+            95,
+            95,
+            95
+          ],
+          "logprob": -5.403324127197266
+        }
+      ]
+    }
+  ]
+}

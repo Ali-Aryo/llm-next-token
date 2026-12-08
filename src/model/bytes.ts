@@ -68,6 +68,24 @@ export function labelToken(decoded: string, raw: string): TokenLabel {
   return { display: visibleWhitespace(decoded), isByte: false }
 }
 
+/**
+ * Label a token given as raw bytes (llama-server's `bytes` / byte-array pieces).
+ * Valid UTF-8 → readable text; an incomplete character → ⟨hex⟩, keeping a
+ * leading space visible, the same way GPT-2's byte fragments are shown.
+ */
+export function labelFromBytes(bytes: readonly number[]): TokenLabel & { text: string } {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes))
+    return { text, display: text === '' ? '∅' : visibleWhitespace(text), isByte: false }
+  } catch {
+    const lead = bytes[0] === 0x20 ? '␣' : ''
+    const rest = lead ? bytes.slice(1) : bytes
+    // Lossy text keeps '�', so it never matches what the user typed.
+    const text = new TextDecoder('utf-8').decode(Uint8Array.from(bytes))
+    return { text, display: `${lead}⟨${rest.map(hex).join(' ')}⟩`, isByte: true }
+  }
+}
+
 /** Per-id lookup tables, built once in the worker after the tokenizer loads. */
 export interface Vocab {
   /** tokenizer.decode([id]) — keeps the leading space. Used for filtering. */
