@@ -29,7 +29,8 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
   const [caretAtEnd, setCaretAtEnd] = useState(true)
   const [dismissedFor, setDismissedFor] = useState<string | null>(null)
 
-  const showGhost = ghost !== '' && caretAtEnd && dismissedFor !== value
+  // No ghost on an empty editor: it would draw on top of the placeholder.
+  const showGhost = value !== '' && ghost !== '' && caretAtEnd && dismissedFor !== value
 
   useImperativeHandle(ref, () => ({
     focusEnd() {
