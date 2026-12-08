@@ -18,7 +18,7 @@ const pct = (p: number) =>
 /** Last ~40 characters of a context, for the label. */
 function tail(s: string, n = 40) {
   const t = s.length > n ? '…' + s.slice(-n).trimStart() : s
-  return visibleWhitespace(t)
+  return t.replace(/\n/g, ' ↵ ')
 }
 
 export function ContextLabel({ result }: { result: PredictResult }) {
@@ -42,11 +42,15 @@ export function ContextLabel({ result }: { result: PredictResult }) {
         Next token after <q>{tail(result.context) || '(start of text)'}</q>
       </p>
       <p className="bars-sub">
-        {result.fallback
-          ? `No single token in GPT-2's vocabulary starts with "${visibleWhitespace(
-              result.context.slice(-12),
-            ).trim()}…" the way you typed it, so this is the prediction for what comes after everything you typed.`
-          : "GPT-2's top 20 guesses out of 50,257 possible tokens."}
+        {result.fallback ? (
+          <>
+            No single GPT-2 token starts with{' '}
+            <q className="mono">{visibleWhitespace(result.unmatched)}</q>, so instead of finishing
+            the word, this shows what comes after everything you typed.
+          </>
+        ) : (
+          "GPT-2's top 20 guesses out of 50,257 possible tokens."
+        )}
       </p>
     </>
   )

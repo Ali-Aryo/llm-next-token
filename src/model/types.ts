@@ -38,6 +38,8 @@ export interface PredictResult {
   view: PredictView
   /** True when nothing in the vocab extended the partial word, so we fell back to 'next'. */
   fallback: boolean
+  /** The partial word that no token matched (only set when `fallback`). */
+  unmatched: string
   /** The exact text the model was run on. */
   context: string
   /** Filter prefix ('' in the 'next' view). */

@@ -8,7 +8,7 @@ interface Props {
 
 export function TokenStrip({ tokens, text, stale }: Props) {
   return (
-    <section className="card" aria-labelledby="strip-title">
+    <section className="card strip-card" aria-labelledby="strip-title">
       <div className="card-head">
         <h2 id="strip-title">How GPT-2 sees your text</h2>
         <span className="muted small">

@@ -63,30 +63,31 @@ export async function predict(
       // If the most likely match is exactly what was typed, the word looks
       // finished: show what comes *after* it instead.
       if (vocab.decoded[ids[0]] !== partial) {
-        return build('completing', false, context, partial, ids, probs, kept, vocab, opts)
+        return build('completing', '', context, partial, ids, probs, kept, vocab, opts)
       }
-      return nextView(text, false, vocab, opts, getLogits)
+      return nextView(text, '', vocab, opts, getLogits)
     }
-    return nextView(text, true, vocab, opts, getLogits)
+    return nextView(text, partial, vocab, opts, getLogits)
   }
-  return nextView(text, false, vocab, opts, getLogits)
+  return nextView(text, '', vocab, opts, getLogits)
 }
 
+/** `unmatched` = the partial word nothing matched ('' when this isn't a fallback). */
 async function nextView(
   text: string,
-  fallback: boolean,
+  unmatched: string,
   vocab: Vocab,
   opts: PredictOptions,
   getLogits: GetLogits,
 ): Promise<PredictResult> {
   const probs = softmax(await getLogits(text), opts.temperature)
   const ids = topK(probs, opts.k)
-  return build('next', fallback, text, '', ids, probs, 1, vocab, opts)
+  return build('next', unmatched, text, '', ids, probs, 1, vocab, opts)
 }
 
 function build(
   view: PredictView,
-  fallback: boolean,
+  unmatched: string,
   context: string,
   partial: string,
   ids: number[],
@@ -108,7 +109,8 @@ function build(
   const ghost = top && !top.isByte ? top.token.slice(partial.length) : ''
   return {
     view,
-    fallback,
+    fallback: unmatched !== '',
+    unmatched,
     context,
     partial,
     candidates,

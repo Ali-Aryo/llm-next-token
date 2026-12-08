@@ -120,6 +120,7 @@ describe('predict', () => {
     const r = await predict('I love my x', opts, vocab, getLogits)
     assert.equal(r.view, 'next')
     assert.equal(r.fallback, true)
+    assert.equal(r.unmatched, ' x')
     assert.equal(r.candidates[0].token, ' dog')
   })
 
