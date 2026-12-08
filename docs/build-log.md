@@ -171,3 +171,18 @@ Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3
 **Investigated.** It couldn't be reproduced in the in-app preview browser: after a real click the select kept focus, and a page-wide mutation and position log showed nothing re-rendering, moving or being replaced for 25 s (the 10 s health polls change nothing in the DOM when the status is unchanged). So the app wasn't closing it; the native popup was. Native `<select>` popups are known to misbehave in some embedded browsers and close when the page under them moves.
 
 **Fixed by design, not by patching.** The `<select>` is now a row of radio buttons styled as pills ("GPT-2 · Qwen2.5-3B · Qwen2.5-7B"): no popup to close, every option visible at once, one click instead of two. It is still one keyboard stop with arrow-key selection and a visible focus ring, and it greys out when ghost text is off. Checked in the preview with Qwen2.5-3B and -7B connected (click, arrow keys, hint names the chosen model, light and dark).
+
+### 2026-12-08 — Stage 3 feasibility: OpenRouter can't give raw next-token odds
+
+**Question (Ali).** Could the ~$1.50 left on an OpenRouter key (or a free Gemini key) power Stage 3's "Compare with a big model" button?
+
+**Research (public model lists, no key).** OpenRouter has no base models: all 168 models that advertise logprobs are chat-tuned, and the 5 free ones are tiny or a random router. For each model, only some providers return logprobs (Llama 3.3 70B: AkashML, Parasail, Cloudflare, CoreWeave yes; DeepInfra, Groq, Bedrock no). Gemini returns up to 20 logprobs on its free tier but has no raw-completion endpoint (every request is a chat turn) and closed weights, so it was ruled out on paper.
+
+**Test with Ali's key (Llama 3.3 70B Instruct, ~10 requests, about $0.0001 in total).**
+- *Raw `/completions` with `logprobs`:* every provider failed. Parasail and CoreWeave returned 400 because OpenRouter forwards the request **without the `prompt` field** ("Either prompt or prompt_embeds must be provided"). AkashML and Cloudflare answered but returned `logprobs: null`.
+- *The prompt is not raw anyway.* "Once upon a" (3 tokens) was billed as 38 prompt tokens: OpenRouter wrapped it in Llama's chat template, and the model replied "time" / "The" / "It" like an assistant, not a continuation. Mistral Nemo on Io Net: 6 prompt tokens (its `[INST]` template), reply "Time".
+- *The chat endpoint does return logprobs:* real top-20 values ("time" 86.7%, "..." 13.3%, then −9.5 to −13.4 in log space), but they're the odds for the **first token of the assistant's reply**, not the next token of the user's text. Note "time" without a leading space: it starts a new message.
+
+**Outcome.** The Stage 3 plan as written (raw completions + logprobs via OpenRouter) doesn't work with OpenRouter today; it's not a tolerance problem, the endpoint can't do it. Options left: show a chat model's *reply* odds (honest, but a different lesson), use a provider with true raw completions and logprobs directly (not tested), or drop Stage 3.
+
+**Decision (Ali): Stage 3 is dropped.** A chat-only model can't follow live typing, which is the point of the app, so a reply-odds column would add a different lesson rather than a bigger version of this one. The three local models (Qwen2.5-3B, Qwen2.5-7B, Gemma 3 4B) next to GPT-2 already show a bigger, newer model doing the same next-token prediction. Scope change from the proposal: API models were optional (Stage 3) and are now out.
