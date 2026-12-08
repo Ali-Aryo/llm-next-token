@@ -25,7 +25,9 @@ dist-ssr
 *.sw?
 CLAUDE.md
 .env
-
+build-log.md
 # Python verify env
 scripts/verify/.venv
 __pycache__
+
+refrence
