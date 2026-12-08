@@ -163,3 +163,11 @@ Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3
 
 **Bug in the verify script, found on Gemma.** `verify:local` flagged Gemma as "not raw": its probabilities differed by 1.3e-4 between T = 1 and T = 0.3. Requests repeated at the *same* T = 1 differed by 2.0e-4 depending only on what was in the server's prompt cache, and with the cache off T = 1 and T = 0.3 were identical. So the check was measuring cache noise. *Fix:* the temperature probe now runs both requests one after the other with `cache_prompt: false` and compares by token id. Gemma and Qwen2.5-3B both pass with max |Δp| = 0. (The app keeps the prompt cache on; differences of 1e-4 are invisible in the bars.)
 
+
+### 2026-12-08 — Ghost-source dropdown closing on its own
+
+**Reported (Ali).** The "Ghost text from" dropdown opened and closed again straight away on click.
+
+**Investigated.** It couldn't be reproduced in the in-app preview browser: after a real click the select kept focus, and a page-wide mutation and position log showed nothing re-rendering, moving or being replaced for 25 s (the 10 s health polls change nothing in the DOM when the status is unchanged). So the app wasn't closing it; the native popup was. Native `<select>` popups are known to misbehave in some embedded browsers and close when the page under them moves.
+
+**Fixed by design, not by patching.** The `<select>` is now a row of radio buttons styled as pills ("GPT-2 · Qwen2.5-3B · Qwen2.5-7B"): no popup to close, every option visible at once, one click instead of two. It is still one keyboard stop with arrow-key selection and a visible focus ring, and it greys out when ghost text is off. Checked in the preview with Qwen2.5-3B and -7B connected (click, arrow keys, hint names the chosen model, light and dark).

@@ -788,17 +788,6 @@ kbd {
   box-shadow: var(--focus);
 }
 
-.select-field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.select-field select,
 .text-input {
   font: inherit;
   font-weight: 400;
@@ -810,8 +799,58 @@ kbd {
   min-width: 0;
 }
 
-.select-field select:disabled {
+.choice-field {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choice-field legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice span {
+  display: inline-block;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.choice:hover span {
+  border-color: var(--accent);
+}
+
+.choice input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.choice input:focus-visible + span {
+  box-shadow: var(--focus);
+}
+
+.choice-field:disabled {
   opacity: 0.5;
+}
+
+.choice-field:disabled .choice span {
+  cursor: not-allowed;
 }
 
 /* ---- Local models panel -------------------------------------------------- */

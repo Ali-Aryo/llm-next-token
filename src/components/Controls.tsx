@@ -79,21 +79,26 @@ export function Controls({ value, onChange, ghostOptions, ghostValue }: Props) {
       </label>
 
       {ghostOptions.length > 1 && (
-        <div className="select-field">
-          <label htmlFor="ghost-source">Ghost text from</label>
-          <select
-            id="ghost-source"
-            value={ghostValue}
-            disabled={!value.ghost}
-            onChange={(e) => set({ ghostSource: e.target.value })}
-          >
+        // Buttons, not a <select>: a native dropdown popup can open and close at once in
+        // some browsers (seen with embedded ones), and with 2–4 models every option fits.
+        <fieldset className="choice-field" disabled={!value.ghost}>
+          <legend>Ghost text from</legend>
+          <div className="choice-row">
             {ghostOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+              <label key={o.value} className="choice">
+                <input
+                  type="radio"
+                  name="ghost-source"
+                  className="visually-hidden"
+                  value={o.value}
+                  checked={ghostValue === o.value}
+                  onChange={() => set({ ghostSource: o.value })}
+                />
+                <span>{o.label}</span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
       )}
     </section>
   )
