@@ -126,3 +126,5 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 - Safari and Firefox.
 - The Windows and Linux setup steps. The guide says so.
 - A hung (rather than dead) server. Columns not blocking each other comes from the design (one coalescer per server, a 30 s timeout), not from a test with an artificially slow server.
+
+**Follow-up (Ali's feedback): the port must match.** Ali pointed out that the server address has to match the `--port` in the serve command (`--port 8081` → `localhost:8081`), and the UI didn't make that link. *Done:* the setup guide's commands now follow the port typed in the Server address field (type `localhost:9000` and step 2 becomes `--port 9000`, with the 7B command on the next port). A hint under the field and a note in step 2 say the two must match.

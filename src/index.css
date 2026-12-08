@@ -866,7 +866,10 @@ kbd {
 .endpoint-form label {
   display: block;
   font-weight: 600;
-  margin-bottom: 6px;
+}
+
+.field-hint {
+  margin: 2px 0 8px;
 }
 
 .endpoint-row {

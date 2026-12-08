@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { DEFAULT_ENDPOINT_URL } from '../model/endpoints.ts'
+import { DEFAULT_ENDPOINT_URL, normalizeEndpointUrl } from '../model/endpoints.ts'
 import { displayName, type LocalModelState, type LocalStatus } from '../model/localModels.ts'
 import { SetupGuide } from './SetupGuide.tsx'
 
@@ -9,6 +9,13 @@ const STATUS_TEXT: Record<LocalStatus, string> = {
   loading: 'Loading the model…',
   ready: 'Connected',
   down: "Can't reach it",
+}
+
+/** The explicit port in what the user typed ("localhost:8081" → 8081), or null. */
+function portOf(input: string): number | null {
+  const url = normalizeEndpointUrl(input)
+  const port = url ? new URL(url).port : ''
+  return port ? Number(port) : null
 }
 
 interface PanelProps {
@@ -22,14 +29,16 @@ interface PanelProps {
 export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelProps) {
   // Suggest the first free port from 8080 up (the setup guide uses 8080, then 8081).
   const taken = new Set(models.map((m) => m.url))
-  let port = 8080
-  while (taken.has(`http://localhost:${port}`)) port++
-  const suggested = port === 8080 ? DEFAULT_ENDPOINT_URL : `http://localhost:${port}`
+  let free = 8080
+  while (taken.has(`http://localhost:${free}`)) free++
+  const suggested = free === 8080 ? DEFAULT_ENDPOINT_URL : `http://localhost:${free}`
 
   // null = the user hasn't typed, so follow the suggestion.
   const [draft, setDraft] = useState<string | null>(null)
   const input = draft ?? suggested
   const [error, setError] = useState<string | null>(null)
+  // The setup guide's commands follow this port, so the two always match.
+  const port = portOf(input)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -83,6 +92,16 @@ export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelPr
         <label htmlFor="endpoint-url" className="small">
           Server address
         </label>
+        <p id="endpoint-hint" className="muted tiny field-hint">
+          The port must match the number after <span className="mono">--port</span> in your
+          llama-server command
+          {port !== null && (
+            <>
+              : <span className="mono">--port {port}</span>
+            </>
+          )}
+          .
+        </p>
         <div className="endpoint-row">
           <input
             id="endpoint-url"
@@ -93,7 +112,7 @@ export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelPr
             spellCheck={false}
             autoComplete="off"
             aria-invalid={error !== null}
-            aria-describedby={error ? 'endpoint-error' : undefined}
+            aria-describedby={error ? 'endpoint-hint endpoint-error' : 'endpoint-hint'}
           />
           <button type="submit" className="button">
             Connect
@@ -108,7 +127,7 @@ export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelPr
 
       <details className="setup">
         <summary>How do I start one? (about 5 minutes)</summary>
-        <SetupGuide />
+        <SetupGuide port={port ?? 8080} />
       </details>
     </section>
   )

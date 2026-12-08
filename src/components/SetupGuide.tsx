@@ -16,8 +16,8 @@ const INSTALL: Record<Os, { cmd: string; note: string }> = {
   },
 }
 
-export const MODEL_3B = 'llama-server -hf mradermacher/Qwen2.5-3B-GGUF:Q4_K_M --port 8080 -c 2048'
-export const MODEL_7B = 'llama-server -hf mradermacher/Qwen2.5-7B-GGUF:Q4_K_M --port 8081 -c 2048'
+const serve = (size: '3B' | '7B', port: number) =>
+  `llama-server -hf mradermacher/Qwen2.5-${size}-GGUF:Q4_K_M --port ${port} -c 2048`
 
 function guessOs(): Os {
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
@@ -47,8 +47,11 @@ function Command({ cmd }: { cmd: string }) {
   )
 }
 
-export function SetupGuide() {
+/** `port` follows the Server address field, so the commands and the address always agree. */
+export function SetupGuide({ port }: { port: number }) {
   const [os, setOs] = useState<Os>(guessOs)
+  const address = `http://localhost:${port}`
+  const bigPort = port + 1
   return (
     <div className="setup-guide">
       <div className="tabs" role="tablist" aria-label="Operating system">
@@ -78,13 +81,17 @@ export function SetupGuide() {
         <li>
           <strong>Start a model.</strong> This downloads Qwen2.5-3B (about 2 GB, once) and serves
           it on your computer only.
-          <Command cmd={MODEL_3B} />
+          <Command cmd={serve('3B', port)} />
           <p className="muted small">
-            Leave the window open. When it says the server is listening, it's ready.
+            The number after <span className="mono">--port</span> is the address you connect to:{' '}
+            <span className="mono">--port {port}</span> → <span className="mono">{address}</span>.
+            Change the address above and this command follows. Leave the window open; when it says
+            the server is listening, it's ready.
           </p>
         </li>
         <li>
-          <strong>Click Connect above.</strong> Chrome and Edge ask to allow access to devices on
+          <strong>Click Connect above</strong> with <span className="mono">{address}</span> in
+          the address field. Chrome and Edge ask to allow access to devices on
           your local network: choose <em>Allow</em>. That's how this page reaches the model on your
           own computer.
         </li>
@@ -95,8 +102,9 @@ export function SetupGuide() {
         <ul>
           <li>
             <strong>Bigger model (7B, about 4.7 GB):</strong> needs about 16 GB of memory. Start it
-            in a second window, then connect <span className="mono">http://localhost:8081</span>.
-            <Command cmd={MODEL_7B} />
+            in a second window on its own port, then connect{' '}
+            <span className="mono">http://localhost:{bigPort}</span>.
+            <Command cmd={serve('7B', bigPort)} />
           </li>
           <li>
             <strong>Other models:</strong> any GGUF model llama.cpp supports works, up to whatever
