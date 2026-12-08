@@ -49,9 +49,19 @@ export interface TokenLabel {
   isByte: boolean
 }
 
+/** Characters that render as nothing (or as a plain space) and would leave a blank label. */
+const INVISIBLE_RE = /[\u1680\u2000-\u200f\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/g
+
 /** Make whitespace visible so " mom" and "mom" don't look identical. */
 export function visibleWhitespace(s: string): string {
-  return s.replace(/ /g, '␣').replace(/\n/g, '↵').replace(/\t/g, '⇥').replace(/\r/g, '')
+  return s
+    .replace(/\r\n/g, '\n')
+    .replace(/ /g, '␣')
+    .replace(/\n/g, '↵')
+    .replace(/\t/g, '⇥')
+    .replace(/\r/g, '␍')
+    .replace(/\u00a0/g, '⍽') // non-breaking space
+    .replace(INVISIBLE_RE, (c) => `⟨U+${c.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')}⟩`)
 }
 
 export function labelToken(decoded: string, raw: string): TokenLabel {

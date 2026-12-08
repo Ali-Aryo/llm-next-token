@@ -223,17 +223,26 @@ kbd {
   background: var(--ghost);
 }
 
-.status-pill.is-ready .status-dot {
+.status-pill.is-ready .status-dot,
+.status-dot.is-ready {
   background: var(--ok);
 }
 
-.status-pill.is-error .status-dot {
+.status-pill.is-error .status-dot,
+.status-dot.is-error,
+.status-dot.is-down {
   background: var(--danger);
 }
 
-.status-pill.is-loading .status-dot {
+.status-pill.is-loading .status-dot,
+.status-dot.is-loading,
+.status-dot.is-connecting {
   background: var(--accent);
   animation: pulse 1.2s ease-in-out infinite;
+}
+
+.status-dot {
+  flex: none;
 }
 
 @keyframes pulse {
@@ -247,7 +256,7 @@ kbd {
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'editor' 'bars' 'strip' 'controls';
+  grid-template-areas: 'editor' 'bars' 'strip' 'controls' 'local';
 }
 
 .editor-card {
@@ -266,15 +275,41 @@ kbd {
   grid-area: controls;
 }
 
+.local-panel {
+  grid-area: local;
+}
+
+.model-cols {
+  grid-area: cols;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+}
+
+.layout.is-compare {
+  grid-template-areas: 'editor' 'cols' 'controls' 'local';
+}
+
 @media (min-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
       'editor bars'
       'strip bars'
-      'controls bars';
+      'controls bars'
+      'local bars';
     align-items: start;
+  }
+
+  .layout.is-compare {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'editor editor'
+      'cols cols'
+      'controls local';
   }
 
   .bars-card {
@@ -556,6 +591,96 @@ kbd {
   transition: transform 0.2s linear;
 }
 
+/* ---- Model columns (compare mode) ---------------------------------------- */
+.col-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name actions' 'detail actions';
+  column-gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.col-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.col-name h2 {
+  font-size: 1.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-detail {
+  grid-area: detail;
+  margin: 2px 0 0 16px;
+}
+
+.col-actions {
+  grid-area: actions;
+  align-self: center;
+}
+
+/* Similar header heights keep the bars of neighbouring columns roughly level. */
+.model-cols .bars-header {
+  min-height: 5.5rem;
+}
+
+.col-placeholder {
+  padding: 20px 4px;
+}
+
+.col-placeholder p {
+  margin: 0 0 10px;
+}
+
+.checklist {
+  margin: 0 0 10px;
+  padding-left: 1.1rem;
+}
+
+.checklist li + li {
+  margin-top: 4px;
+}
+
+.col-notice {
+  margin: 10px 0 0;
+  color: var(--danger);
+}
+
+.strip-compact {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.strip-compact-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.strip-compact-head .muted {
+  font-weight: 400;
+}
+
+.strip-compact .chip {
+  font-size: 0.82rem;
+  padding: 2px 6px;
+}
+
+.strip-compact .strip {
+  margin: 0;
+}
+
 /* ---- Token strip --------------------------------------------------------- */
 .strip {
   display: flex;
@@ -661,6 +786,212 @@ kbd {
 
 .switch input:focus-visible + .switch-track {
   box-shadow: var(--focus);
+}
+
+.select-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.select-field select,
+.text-input {
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 0;
+}
+
+.select-field select:disabled {
+  opacity: 0.5;
+}
+
+/* ---- Local models panel -------------------------------------------------- */
+.local-panel .intro {
+  margin: 0 0 14px;
+}
+
+.endpoint-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.endpoint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'dot name actions' 'dot status actions';
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 12px;
+}
+
+.endpoint + .endpoint {
+  border-top: 1px solid var(--border);
+}
+
+.endpoint .status-dot {
+  grid-area: dot;
+}
+
+.endpoint-name {
+  grid-area: name;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.endpoint-status {
+  grid-area: status;
+}
+
+.endpoint-actions {
+  grid-area: actions;
+  display: flex;
+  gap: 4px;
+}
+
+.endpoint-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.endpoint-row {
+  display: flex;
+  gap: 8px;
+}
+
+.endpoint-row .text-input {
+  flex: 1;
+}
+
+.text-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  margin: 6px 0 0;
+  color: var(--danger);
+}
+
+.setup {
+  margin-top: 16px;
+}
+
+.setup > summary,
+.setup-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.setup-guide {
+  margin-top: 12px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  width: fit-content;
+}
+
+.tab {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tab.is-active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.steps {
+  margin: 14px 0 0;
+  padding-left: 1.3rem;
+  font-size: 0.9rem;
+}
+
+.steps > li + li {
+  margin-top: 14px;
+}
+
+.steps p {
+  margin: 4px 0 0;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.copy-button {
+  flex: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.setup-more {
+  margin-top: 16px;
+}
+
+.setup-more ul {
+  margin: 10px 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.setup-more li + li {
+  margin-top: 10px;
+}
+
+.setup-more strong {
+  color: var(--text);
 }
 
 /* ---- Explainer / limitations / footer ------------------------------------ */

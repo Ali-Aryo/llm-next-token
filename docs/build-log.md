@@ -98,3 +98,31 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 
 **QA.** 67 unit tests pass (`npm test`), including parsers checked against real captured `/completion` and `/tokenize` responses and the legacy `probs` format. `npm run verify:local` → artefact A5.
 
+
+### 2026-12-08 — M5: compare mode UI
+
+**Built.**
+- **Compare mode.** It turns on as soon as one local server is added: the editor goes full width and each model gets its own column (name, where it runs, status, bars, its own token strip). With no local server, the layout is exactly Stage 1's.
+- **"Compare with a model on your laptop" panel.** It has a server-address field with a Connect button, the list of servers with their status, and a setup guide with macOS / Windows / Linux tabs and copy buttons.
+- **"Ghost text from" setting.** Only shown when a local model is connected. GPT-2 is the default; if the chosen server drops, the ghost falls back to GPT-2.
+- **Explainer card 5** ("Different models, different tokens") and a limitations entry for local models: top 100 only, estimated temperature, 4-bit compression.
+- **State lives outside React.** Local-server state is a small store read through `useSyncExternalStore` (`src/model/localModels.ts`), so App can read every column for the ghost and click-to-insert. Each server has its own client and coalescer; health is polled every 10 s.
+- **Local network access.** Saved servers reconnect on page load only if that can't trigger Chrome's local-network permission prompt: the page is on localhost, or permission is already granted, or the browser has no such permission. Otherwise they wait for a Connect click.
+
+**Checked in the browser (dev server, Chrome engine, live Qwen2.5-3B).**
+- *"Once upon a":* GPT-2 ␣time 17.9% vs. Qwen2.5-3B ␣time 96.7%. Qwen's top-p 0.9 line sits right under row 1.
+- *"unbelievable":* the token strips differ: GPT-2 un | bel | iev | able, Qwen un | belie | vable. Both columns explain their fallback ("None of Qwen2.5-3B's top 100 guesses start with…").
+- *"The capital of France is P":* both columns finish the word as ␣Paris. After deleting " P", switching the ghost source changes the suggestion from " the" (GPT-2) to " Paris" (Qwen), and the hint names the source.
+- *Server down and back.* A second, temporary server was started on port 8082 so Ali's server didn't need touching. After it was killed, its column showed "Can't reach" with the checklist in 7.5 s, while GPT-2 and the 8080 column kept working. After a restart it reconnected by itself in 4.5 s and predicted the current text.
+- *Layout:* light and dark at 1280 px (three columns), and 375 px dark with no horizontal scroll. The no-local-model layout is unchanged from Stage 1.
+
+**Found while testing, and fixed.**
+- *Blank token labels.* Qwen's token #4102 is a non-breaking space, and it rendered as an empty row. Labels now show it as ⍽ (with a tooltip), other invisible characters as ⟨U+XXXX⟩, and a lone carriage return as ␍. This also applies to GPT-2's labels.
+- *Two servers with the same model* gave two identical "Qwen2.5-3B" headers (and duplicate DOM ids). Columns now show the port ("on your laptop · port 8082 · Q4_K_M") and use unique ids. The Remove buttons name the address for screen readers.
+- *The address field* kept suggesting `:8081` after every server was removed. It now suggests the first free port from 8080.
+
+**Not yet verified (honest list).**
+- Chrome's local-network permission prompt, and the "Connect"/idle path for saved servers. Both only happen on a non-localhost page, so they need the deployed site.
+- Safari and Firefox.
+- The Windows and Linux setup steps. The guide says so.
+- A hung (rather than dead) server. Columns not blocking each other comes from the design (one coalescer per server, a 30 s timeout), not from a test with an artificially slow server.

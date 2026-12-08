@@ -4,9 +4,13 @@ import { DEFAULT_SETTINGS, type Settings } from '../settings.ts'
 interface Props {
   value: Settings
   onChange(next: Settings): void
+  /** Columns that can drive the ghost text (GPT-2 + ready local models). */
+  ghostOptions: { value: string; label: string }[]
+  /** The effective ghost source (falls back to GPT-2 when the chosen server is gone). */
+  ghostValue: string
 }
 
-export function Controls({ value, onChange }: Props) {
+export function Controls({ value, onChange, ghostOptions, ghostValue }: Props) {
   const set = (patch: Partial<Settings>) => onChange({ ...value, ...patch })
   const isDefault =
     value.temperature === DEFAULT_SETTINGS.temperature && value.topP === DEFAULT_SETTINGS.topP
@@ -73,6 +77,24 @@ export function Controls({ value, onChange }: Props) {
         <span className="switch-track" aria-hidden="true" />
         Show ghost text
       </label>
+
+      {ghostOptions.length > 1 && (
+        <div className="select-field">
+          <label htmlFor="ghost-source">Ghost text from</label>
+          <select
+            id="ghost-source"
+            value={ghostValue}
+            disabled={!value.ghost}
+            onChange={(e) => set({ ghostSource: e.target.value })}
+          >
+            {ghostOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </section>
   )
 }

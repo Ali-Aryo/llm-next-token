@@ -84,7 +84,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
         autoCorrect="off"
         autoCapitalize="off"
         placeholder="Start typing…"
-        aria-label="Text for GPT-2 to continue"
+        aria-label="Text for the model to continue"
         aria-describedby="editor-hint"
       />
     </div>

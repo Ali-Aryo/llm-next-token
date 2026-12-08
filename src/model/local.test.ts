@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { labelFromBytes } from './bytes.ts'
+import { labelFromBytes, visibleWhitespace } from './bytes.ts'
 import { Coalescer } from './coalesce.ts'
 import { loadEndpoints, normalizeEndpointUrl, saveEndpoints } from './endpoints.ts'
 import {
@@ -18,6 +18,16 @@ import tokenizeFixture from './fixtures/llama-tokenize.json' with { type: 'json'
 
 const close = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps
 const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+
+describe('visibleWhitespace', () => {
+  it('never leaves a label blank', () => {
+    assert.equal(visibleWhitespace(' a\n\t'), '␣a↵⇥')
+    assert.equal(visibleWhitespace('\u00a0'), '⍽')
+    assert.equal(visibleWhitespace('a\r\nb\r'), 'a↵b␍')
+    assert.equal(visibleWhitespace('\u200b'), '⟨U+200B⟩')
+    assert.equal(visibleWhitespace('\u3000x'), '⟨U+3000⟩x')
+  })
+})
 
 describe('labelFromBytes', () => {
   it('decodes valid UTF-8 with visible whitespace', () => {

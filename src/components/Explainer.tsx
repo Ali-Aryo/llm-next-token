@@ -61,6 +61,16 @@ export function Explainer() {
             to p. The dashed line shows where that group ends.
           </p>
         </article>
+        <article className="card">
+          <h3>5 · Different models, different tokens</h3>
+          <p>
+            Every model has its own vocabulary. Qwen2.5, a newer open model you can run on a laptop,
+            knows about 151,000 tokens to GPT-2's 50,257, and splits "unbelievable" as
+            un·belie·vable where GPT-2 uses un·bel·iev·able. Connect one below to compare: the
+            guesses differ, but the method is identical. One token at a time, from a list of
+            probabilities.
+          </p>
+        </article>
       </div>
     </section>
   )
@@ -86,6 +96,13 @@ export function Limitations() {
           <strong>Mid-word view finds whole tokens only.</strong> If what you've typed doesn't
           start any single token (unusual words, other languages), the bars show the prediction
           after everything you typed instead, and say so.
+        </li>
+        <li>
+          <strong>Local models report their top 100, not every token.</strong> llama.cpp only
+          sends a model's 100 most likely next tokens, so finishing a word searches only those, and
+          temperature is estimated from them (exact at 1.00). The local models are also compressed
+          to 4 bits to fit on a laptop, which shifts their percentages slightly. GPT-2's column has
+          neither limit.
         </li>
         <li>
           <strong>Memory of about 1,000 tokens.</strong> Beyond that, only the most recent text is
