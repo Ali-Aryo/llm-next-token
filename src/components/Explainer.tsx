@@ -6,12 +6,17 @@ const EXAMPLES = [
   'unbelievable',
 ]
 
-export function TryChips({ onPick }: { onPick(text: string): void }) {
+export function TryChips({ current, onPick }: { current: string; onPick(text: string): void }) {
   return (
     <div className="try">
       <span className="muted small">Try:</span>
       {EXAMPLES.map((ex) => (
-        <button key={ex} type="button" className="try-chip" onClick={() => onPick(ex)}>
+        <button
+          key={ex}
+          type="button"
+          className={`try-chip${current === ex ? ' is-active' : ''}`}
+          onClick={() => onPick(ex)}
+        >
           {ex}
         </button>
       ))}

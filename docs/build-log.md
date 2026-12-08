@@ -204,3 +204,12 @@ Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3
 **QA (in-app browser, Qwen2.5-3B on :8080).** Build, lint and 71/71 tests pass. Fonts load (all three report `loaded`). Checked: solo and compare layouts at 1280 px, compare at 900 px, phone width at 375 px with no horizontal scroll, light and dark. The drawer opens with focus inside, closes on Esc and on a backdrop click, returns focus to its button, and connecting a server from it adds the column. Tab arrow keys and Back/Forward work, and text typed in the editor survives a tab switch.
 - *Fixed during QA:* at 375 px the sticky header took 223 px of the screen. Below 720 px it now scrolls away, drops the tagline and shortens the pill to "GPT-2 running" (151 px tall).
 - *Fixed during QA:* at 900 px compare mode stacked the editor and controls, pushing the columns below the fold. The band layout now starts at 768 px.
+
+### 2026-12-08 — U2: Playground restyle
+
+- **Editor:** the text box now sits in a well with a footer line: "Ghost pick: ␣time" (the suggestion shown as a token, so a leading space is visible), plus the Tab / Esc / click hints. The try-pill matching the current text is highlighted.
+- **Bars:** each row is a bordered button with a rounded track. Percentages are in the mono font and in sky blue while inside top-p. The top-p line is emerald, sits in the gap between rows, and has a pill label. Rows outside top-p fade.
+- **Controls:** each value is shown in its own slider's colour (sky for temperature, emerald for top-p), and the ghost-text switch is a label-left / switch-right row.
+- **Friendly model names** for local columns (`src/model/modelNames.ts`, 3 new tests): "gemma-3-4b-pt" → "Gemma 3 4B", "Qwen2.5-3B" → "Qwen2.5 3B". Chat-tuned builds get "(chat)" added, since chat tuning skews the raw odds. Names it doesn't recognise pass through unchanged.
+
+**QA.** Build and lint pass; 74/74 tests. Checked with full-resolution headless-Chrome screenshots at 1440 px: solo dark, solo light, and compare with Qwen2.5 3B + 7B live. *Fixed:* in light mode the bar track (`--bg`) was nearly the same colour as the row, so the track has its own token now.

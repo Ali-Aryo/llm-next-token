@@ -49,9 +49,9 @@ export function Controls({ value, onChange, ghostOptions, ghostValue }: Props) {
         </p>
       </div>
 
-      <div className="slider">
+      <div className="slider is-topp">
         <label htmlFor="topp">
-          Top-p <output htmlFor="topp">{value.topP.toFixed(2)}</output>
+          Top-p cut-off <output htmlFor="topp">{value.topP.toFixed(2)}</output>
         </label>
         <input
           id="topp"
@@ -64,7 +64,7 @@ export function Controls({ value, onChange, ghostOptions, ghostValue }: Props) {
           aria-describedby="topp-hint"
         />
         <p id="topp-hint" className="muted small">
-          Where the dashed line goes: the smallest group of top tokens that adds up to this share.
+          The dashed line: the smallest group of top tokens that adds up to this share.
         </p>
       </div>
 
@@ -74,8 +74,8 @@ export function Controls({ value, onChange, ghostOptions, ghostValue }: Props) {
           checked={value.ghost}
           onChange={(e) => set({ ghost: e.target.checked })}
         />
+        <span className="switch-label">Show ghost text in the editor</span>
         <span className="switch-track" aria-hidden="true" />
-        Show ghost text
       </label>
 
       {ghostOptions.length > 1 && (

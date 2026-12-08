@@ -12,6 +12,7 @@ import { TokenStrip } from './components/TokenStrip.tsx'
 import { useLocalModels } from './hooks/useLocalModels.ts'
 import { useNextToken, type NextTokenState } from './hooks/useNextToken.ts'
 import { panelId, tabId, usePageTab } from './hooks/usePageTab.ts'
+import { visibleWhitespace } from './model/bytes.ts'
 import { displayName, type LocalModelState, type LocalStatus } from './model/localModels.ts'
 import type { ColumnInfo, DisplayCandidate, PredictResult } from './model/types.ts'
 import { DEFAULT_SETTINGS, GPT2_SOURCE, TOP_K, type Settings } from './settings.ts'
@@ -182,13 +183,22 @@ export default function App() {
                     Clear
                   </button>
                 </div>
-                <Editor ref={editor} value={text} onChange={setText} ghost={ghost} />
-                <p id="editor-hint" className="muted small hint">
-                  <kbd>Tab</kbd> accepts the gray suggestion · <kbd>Esc</kbd> hides it · click a bar
-                  to add that token
-                  {ghostModel && settings.ghost ? ` · suggestion from ${displayName(ghostModel)}` : ''}
-                </p>
-                <TryChips onPick={insert} />
+                <div className="editor-well">
+                  <Editor ref={editor} value={text} onChange={setText} ghost={ghost} />
+                  <div id="editor-hint" className="editor-foot">
+                    <span>
+                      Ghost pick:{' '}
+                      <strong className="mono ghost-pick">
+                        {!settings.ghost ? 'off' : ghost ? visibleWhitespace(ghost) : '…'}
+                      </strong>
+                      {ghostModel && settings.ghost ? ` from ${displayName(ghostModel)}` : ''}
+                    </span>
+                    <span>
+                      <kbd>Tab</kbd> accepts · <kbd>Esc</kbd> hides · click a bar to add it
+                    </span>
+                  </div>
+                </div>
+                <TryChips current={text} onPick={insert} />
               </section>
 
               {/* In compare mode each column has its own strip. */}

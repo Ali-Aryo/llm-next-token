@@ -15,6 +15,7 @@
 import { Coalescer } from './coalesce.ts'
 import { loadEndpoints, normalizeEndpointUrl, saveEndpoints } from './endpoints.ts'
 import { getHealth, getInfo, LlamaError, type ServerInfo } from './llamaApi.ts'
+import { friendlyModelName } from './modelNames.ts'
 import { LlamaClient, type LocalRequest, type LocalResponse } from './llamaClient.ts'
 
 export type LocalStatus = 'idle' | 'connecting' | 'loading' | 'ready' | 'down'
@@ -38,9 +39,9 @@ interface Entry {
 
 const HEALTH_INTERVAL_MS = 10_000
 
-/** Column / list label: the model name once known, else the address. */
+/** Column / list label: the model's friendly name once known, else the address. */
 export const displayName = (m: LocalModelState): string =>
-  m.info?.name ?? m.url.replace(/^https?:\/\//, '')
+  m.info ? friendlyModelName(m.info.name) : m.url.replace(/^https?:\/\//, '')
 
 function describe(err: unknown, url: string): string {
   if (err instanceof LlamaError) {
