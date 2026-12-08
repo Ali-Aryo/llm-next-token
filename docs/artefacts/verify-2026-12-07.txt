@@ -1,0 +1,62 @@
+Next-Token Visualizer — verification report
+Run: 2026-12-08T00:27:12.795Z  (node v24.15.0)
+Reference: gpt2 (Hugging Face transformers, PyTorch fp32), generated 2026-12-08T00:20:18+00:00, {"python":"3.12.13","torch":"2.15.0","transformers":"5.27.0"}
+Compared: transformers.js (Xenova/gpt2) through src/model/{gpt2Runtime,math,predict}.ts
+Metrics per prompt: ids = input token ids identical; set = |top-20 ∩ ref top-20|;
+  rank = positions with the same id as ref; top1 = same #1 token; max|Δp| over ref's top-20 ids
+
+=== variant: fp32 (fp32, onnx/decoder_model_merged*.onnx, ~501 MB) (pass: set 20/20, max|Δp| ≤ 0.0001)
+loaded in 868 ms
+prompt                               ids   set    rank   top1   max|Δp|     ours #1 (p)            ref #1 (p)
+""                                   ok   20/20  20/20  yes    2.24e-6     "\n"         0.0623    "\n"         0.0623
+"The"                                ok   20/20  20/20  yes    1.76e-7     "\n"         0.0136    "\n"         0.0136
+"The capital of France is"           ok   20/20  20/20  yes    4.32e-7     " the"       0.0846    " the"       0.0846
+"Once upon a"                        ok   20/20  20/20  yes    3.78e-6     " time"      0.1766    " time"      0.1766
+"I love my"                          ok   20/20  20/20  yes    8.37e-7     " job"       0.0410    " job"       0.0410
+"Hello, world!"                      ok   20/20  20/20  yes    8.50e-7     "\n"         0.1648    "\n"         0.1648
+"1, 2, 3, 4,"                        ok   20/20  20/20  yes    1.72e-6     " 5"         0.8705    " 5"         0.8705
+"The year was 1999 and"              ok   20/20  20/20  yes    1.55e-6     " the"       0.1979    " the"       0.1979
+"Dear Sir,\n\nI am writing to"       ok   20/20  20/20  yes    2.41e-6     " inform"    0.2090    " inform"    0.2090
+"To be or not to be, that is the"    ok   20/20  20/20  yes    6.35e-7     " question"  0.0611    " question"  0.0611
+"She said: \""                       ok   20/20  20/20  yes    7.29e-7     "I"          0.2192    "I"          0.2192
+"The café was"                       ok   20/20  20/20  yes    3.64e-7     " closed"    0.0538    " closed"    0.0538
+"In a shocking finding, scientist…   ok   20/20  20/20  yes    8.09e-7     " \""        0.1123    " \""        0.1123
+summary fp32: 13 prompts · set overlap 100.0% · exact rank 100.0% · top-1 13/13 · worst max|Δp| 3.78e-6
+
+=== variant: fp16 (fp16, onnx/model*.onnx, ~251 MB) (report only)
+loaded in 320 ms
+prompt                               ids   set    rank   top1   max|Δp|     ours #1 (p)            ref #1 (p)
+""                                   ok   20/20  16/20  yes    3.21e-4     "\n"         0.0624    "\n"         0.0623
+"The"                                ok   20/20  18/20  yes    2.38e-4     "\n"         0.0136    "\n"         0.0136
+"The capital of France is"           ok   20/20  20/20  yes    1.17e-3     " the"       0.0858    " the"       0.0846
+"Once upon a"                        ok   20/20  20/20  yes    2.55e-3     " time"      0.1792    " time"      0.1766
+"I love my"                          ok   20/20  12/20  yes    9.90e-4     " job"       0.0400    " job"       0.0410
+"Hello, world!"                      ok   20/20  12/20  yes    1.19e-3     "\n"         0.1644    "\n"         0.1648
+"1, 2, 3, 4,"                        ok   20/20  16/20  yes    2.28e-3     " 5"         0.8728    " 5"         0.8705
+"The year was 1999 and"              ok   20/20  18/20  yes    3.17e-3     " the"       0.1948    " the"       0.1979
+"Dear Sir,\n\nI am writing to"       ok   20/20  15/20  yes    3.13e-3     " inform"    0.2067    " inform"    0.2090
+"To be or not to be, that is the"    ok   19/20  13/20  yes    2.99e-3     " question"  0.0581    " question"  0.0611
+"She said: \""                       ok   20/20  16/20  yes    5.50e-3     "I"          0.2137    "I"          0.2192
+"The café was"                       ok   20/20  12/20  yes    7.42e-4     " closed"    0.0534    " closed"    0.0538
+"In a shocking finding, scientist…   ok   19/20  16/20  yes    1.50e-3     " \""        0.1129    " \""        0.1123
+summary fp16: 13 prompts · set overlap 99.2% · exact rank 78.5% · top-1 13/13 · worst max|Δp| 5.50e-3
+
+=== variant: q8 (q8, onnx/decoder_model_merged*.onnx, ~128 MB) (report only)
+loaded in 385 ms
+prompt                               ids   set    rank   top1   max|Δp|     ours #1 (p)            ref #1 (p)
+""                                   ok   11/20   2/20  yes    2.47e-2     "\n"         0.0870    "\n"         0.0623
+"The"                                ok   13/20   0/20  no     1.94e-2     ","          0.0256    "\n"         0.0136  ! top-1 differs
+"The capital of France is"           ok   16/20   2/20  no     4.67e-2     " now"       0.0409    " the"       0.0846  ! top-1 differs
+"Once upon a"                        ok   11/20   0/20  no     1.34e-1     " visit"     0.1266    " time"      0.1766  ! top-1 differs
+"I love my"                          ok   16/20   4/20  yes    1.15e-2     " job"       0.0525    " job"       0.0410
+"Hello, world!"                      ok   19/20   5/20  yes    3.01e-2     "\n"         0.1347    "\n"         0.1648
+"1, 2, 3, 4,"                        ok   18/20   3/20  yes    4.61e-2     " 5"         0.9166    " 5"         0.8705
+"The year was 1999 and"              ok   14/20   4/20  yes    3.76e-2     " the"       0.1604    " the"       0.1979
+"Dear Sir,\n\nI am writing to"       ok   17/20   4/20  no     9.91e-2     " you"       0.1128    " inform"    0.2090  ! top-1 differs
+"To be or not to be, that is the"    ok   16/20   1/20  yes    3.08e-2     " question"  0.0919    " question"  0.0611
+"She said: \""                       ok   18/20   5/20  yes    3.39e-2     "I"          0.2046    "I"          0.2192
+"The café was"                       ok   18/20   1/20  no     2.67e-2     " a"         0.0482    " closed"    0.0538  ! top-1 differs
+"In a shocking finding, scientist…   ok   17/20   4/20  yes    1.91e-2     " \""        0.0946    " \""        0.1123
+summary q8: 13 prompts · set overlap 78.5% · exact rank 13.5% · top-1 8/13 · worst max|Δp| 1.34e-1
+
+RESULT: PASS (fp32)
