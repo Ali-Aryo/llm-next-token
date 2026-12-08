@@ -66,7 +66,7 @@ export function Explainer() {
           <p>
             Every model has its own vocabulary. Qwen2.5, a newer open model you can run on a laptop,
             knows about 151,000 tokens to GPT-2's 50,257, and splits "unbelievable" as
-            un·belie·vable where GPT-2 uses un·bel·iev·able. Connect one below to compare: the
+            un·belie·vable where GPT-2 uses un·bel·iev·able. Connect one under Local models to compare: the
             guesses differ, but the method is identical. One token at a time, from a list of
             probabilities.
           </p>

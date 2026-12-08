@@ -1,13 +1,17 @@
 import { useRef, useState } from 'react'
 import { Controls } from './components/Controls.tsx'
+import { Drawer } from './components/Drawer.tsx'
 import { Editor, type EditorHandle } from './components/Editor.tsx'
 import { Explainer, Limitations, TryChips } from './components/Explainer.tsx'
+import { Icon } from './components/Icon.tsx'
 import { LoadingBar } from './components/LoadingBar.tsx'
 import { LocalModelsPanel, LocalPlaceholder } from './components/LocalModelsPanel.tsx'
 import { ModelColumn, type ColumnStatus } from './components/ModelColumn.tsx'
+import { SiteHeader } from './components/SiteHeader.tsx'
 import { TokenStrip } from './components/TokenStrip.tsx'
 import { useLocalModels } from './hooks/useLocalModels.ts'
 import { useNextToken, type NextTokenState } from './hooks/useNextToken.ts'
+import { panelId, tabId, usePageTab } from './hooks/usePageTab.ts'
 import { displayName, type LocalModelState, type LocalStatus } from './model/localModels.ts'
 import type { ColumnInfo, DisplayCandidate, PredictResult } from './model/types.ts'
 import { DEFAULT_SETTINGS, GPT2_SOURCE, TOP_K, type Settings } from './settings.ts'
@@ -35,6 +39,8 @@ export default function App() {
   const [text, setText] = useState('Once upon a')
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const editor = useRef<EditorHandle>(null)
+  const [tab, setTab] = usePageTab()
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const opts = { temperature: settings.temperature, topP: settings.topP, k: TOP_K }
   const s = useNextToken(text, opts)
@@ -89,6 +95,18 @@ export default function App() {
         ) : undefined
       }
       timing={gpt2Timing(s, compare)}
+      actions={
+        compare ? undefined : (
+          <button
+            type="button"
+            className="button-quiet is-small"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <Icon name="plus" />
+            Compare a local model
+          </button>
+        )
+      }
     />
   )
 
@@ -139,67 +157,110 @@ export default function App() {
 
   return (
     <>
-      <header className="site-header">
-        <div className="brand">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          <div>
-            <h1>Next-Token Visualizer</h1>
-            <p className="tagline">
-              Watch a real language model choose its next word, one token at a time.
-            </p>
+      <SiteHeader
+        tab={tab}
+        onTab={setTab}
+        gpt2={s}
+        localReady={ready.length}
+        onOpenLocal={() => setDrawerOpen(true)}
+      />
+
+      <main>
+        <div
+          className="page"
+          role="tabpanel"
+          id={panelId('playground')}
+          aria-labelledby={tabId('playground')}
+          hidden={tab !== 'playground'}
+        >
+          <div className={`layout${compare ? ' is-compare' : ''}`}>
+            <div className="card pane input-pane">
+              <section className="pane-section editor-section" aria-labelledby="editor-title">
+                <div className="card-head">
+                  <h2 id="editor-title">Type anything</h2>
+                  <button type="button" className="link-button small" onClick={() => insert('')}>
+                    Clear
+                  </button>
+                </div>
+                <Editor ref={editor} value={text} onChange={setText} ghost={ghost} />
+                <p id="editor-hint" className="muted small hint">
+                  <kbd>Tab</kbd> accepts the gray suggestion · <kbd>Esc</kbd> hides it · click a bar
+                  to add that token
+                  {ghostModel && settings.ghost ? ` · suggestion from ${displayName(ghostModel)}` : ''}
+                </p>
+                <TryChips onPick={insert} />
+              </section>
+
+              {/* In compare mode each column has its own strip. */}
+              {!compare && (
+                <TokenStrip tokens={s.tokens} text={text} stale={!gpt2Current} model="GPT-2" />
+              )}
+
+              <Controls
+                value={settings}
+                onChange={setSettings}
+                ghostValue={ghostValue}
+                ghostOptions={[
+                  { value: GPT2_SOURCE, label: 'GPT-2' },
+                  ...ready.map((m) => ({ value: m.url, label: displayName(m) })),
+                ]}
+              />
+            </div>
+
+            {compare ? (
+              <div className="model-cols">
+                {gpt2Column}
+                {local.models.map(localColumn)}
+              </div>
+            ) : (
+              gpt2Column
+            )}
           </div>
         </div>
-        <StatusPill state={s} localReady={ready.length} />
-      </header>
 
-      <main className={`layout${compare ? ' is-compare' : ''}`}>
-        <section className="card editor-card" aria-labelledby="editor-title">
-          <div className="card-head">
-            <h2 id="editor-title">Type anything</h2>
-            <button type="button" className="link-button small" onClick={() => insert('')}>
-              Clear
+        <div
+          className="page"
+          role="tabpanel"
+          id={panelId('learn')}
+          aria-labelledby={tabId('learn')}
+          hidden={tab !== 'learn'}
+        >
+          <div className="learn-head">
+            <div>
+              <h2>How language models choose words</h2>
+              <p className="muted">
+                Short, hands-on demos. Everything runs right here in your browser.
+              </p>
+            </div>
+            <button type="button" className="button" onClick={() => setTab('playground')}>
+              <Icon name="play" />
+              Try it in the Playground
             </button>
           </div>
-          <Editor ref={editor} value={text} onChange={setText} ghost={ghost} />
-          <p id="editor-hint" className="muted small hint">
-            <kbd>Tab</kbd> accepts the gray suggestion · <kbd>Esc</kbd> hides it · click a bar to
-            add that token
-            {ghostModel && settings.ghost ? ` · suggestion from ${displayName(ghostModel)}` : ''}
-          </p>
-          <TryChips onPick={insert} />
-        </section>
+          <Explainer />
+          <Limitations />
+        </div>
+      </main>
 
-        {compare ? (
-          <div className="model-cols">
-            {gpt2Column}
-            {local.models.map(localColumn)}
-          </div>
-        ) : (
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Local models (optional)"
+        description={
           <>
-            {gpt2Column}
-            <TokenStrip tokens={s.tokens} text={text} stale={!gpt2Current} model="GPT-2" />
+            GPT-2 already runs in your browser. To compare, run a bigger open model (up to about 7
+            billion parameters) on your own computer with llama.cpp and watch them predict side by
+            side. Your text only goes to your own machine.
           </>
-        )}
-
-        <Controls
-          value={settings}
-          onChange={setSettings}
-          ghostValue={ghostValue}
-          ghostOptions={[
-            { value: GPT2_SOURCE, label: 'GPT-2' },
-            ...ready.map((m) => ({ value: m.url, label: displayName(m) })),
-          ]}
-        />
+        }
+      >
         <LocalModelsPanel
           models={local.models}
           onAdd={local.add}
           onRemove={local.remove}
           onConnect={local.connect}
         />
-      </main>
-
-      <Explainer />
-      <Limitations />
+      </Drawer>
 
       <footer className="site-footer">
         <p>
@@ -221,26 +282,6 @@ function gpt2Timing(s: NextTokenState, compare: boolean): string | null {
       : `GPT-2 ran ${s.timings.forwards}× in ${Math.round(s.timings.forwardMs)} ms`
   // In compare mode the device is already in the column header.
   return compare || !s.device ? t : `${t} · ${s.device}`
-}
-
-function StatusPill({ state, localReady }: { state: NextTokenState; localReady: number }) {
-  const { status, progress } = state
-  const pctLoaded =
-    progress && progress.total > 0 ? Math.round((progress.loaded / progress.total) * 100) : 0
-  const label =
-    status === 'ready'
-      ? 'GPT-2 running in your browser'
-      : status === 'error'
-        ? 'Model failed to load'
-        : `Loading GPT-2 · ${pctLoaded}%`
-  const extra = localReady > 0 ? ` · ${localReady} local model${localReady > 1 ? 's' : ''}` : ''
-  return (
-    <span className={`status-pill is-${status}`}>
-      <span className="status-dot" aria-hidden="true" />
-      {label}
-      {extra}
-    </span>
-  )
 }
 
 function ErrorBox({ message }: { message: string | null }) {

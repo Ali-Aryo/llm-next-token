@@ -12,7 +12,7 @@ interface Props {
   /** Short detail under the name, e.g. "in your browser · fp16". */
   detail: string
   status: ColumnStatus
-  /** Compare mode: own header and token strip. Solo: the Stage 1 bars card. */
+  /** Compare: one of several columns, each with its own token strip. Solo: GPT-2 alone (the strip sits under the editor). */
   variant: 'solo' | 'compare'
   result: PredictResult | null
   tokens: TokenPiece[]
@@ -26,7 +26,7 @@ interface Props {
   timing?: string | null
   /** A non-fatal problem with the latest prediction. */
   notice?: string | null
-  /** Extra header controls (e.g. Remove). */
+  /** Extra header controls (Remove, Compare). */
   actions?: ReactNode
 }
 
@@ -37,20 +37,14 @@ export function ModelColumn(p: Props) {
       className={`card model-col${p.variant === 'solo' ? ' bars-card' : ''}`}
       aria-labelledby={`${id}-title`}
     >
-      {p.variant === 'compare' ? (
-        <header className="col-head">
-          <div className="col-name">
-            <span className={`status-dot is-${p.status}`} aria-hidden="true" />
-            <h2 id={`${id}-title`}>{p.info.name}</h2>
-          </div>
-          <p className="col-detail muted small">{p.detail}</p>
-          {p.actions && <div className="col-actions">{p.actions}</div>}
-        </header>
-      ) : (
-        <h2 id={`${id}-title`} className="visually-hidden">
-          Most likely next tokens
-        </h2>
-      )}
+      <header className="col-head">
+        <div className="col-name">
+          <span className={`status-dot is-${p.status}`} aria-hidden="true" />
+          <h2 id={`${id}-title`}>{p.info.name}</h2>
+        </div>
+        <p className="col-detail muted small">{p.detail}</p>
+        {p.actions && <div className="col-actions">{p.actions}</div>}
+      </header>
 
       {p.placeholder ?? (
         <>

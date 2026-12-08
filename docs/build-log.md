@@ -186,3 +186,21 @@ Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3
 **Outcome.** The Stage 3 plan as written (raw completions + logprobs via OpenRouter) doesn't work with OpenRouter today; it's not a tolerance problem, the endpoint can't do it. Options left: show a chat model's *reply* odds (honest, but a different lesson), use a provider with true raw completions and logprobs directly (not tested), or drop Stage 3.
 
 **Decision (Ali): Stage 3 is dropped.** A chat-only model can't follow live typing, which is the point of the app, so a reply-odds column would add a different lesson rather than a bigger version of this one. The three local models (Qwen2.5-3B, Qwen2.5-7B, Gemma 3 4B) next to GPT-2 already show a bigger, newer model doing the same next-token prediction. Scope change from the proposal: API models were optional (Stage 3) and are now out.
+
+### 2026-12-08 — UI makeover plan and U1: the new shell
+
+**Input (Ali).** A reference HTML page (kept out of the repo) with the layout, colours and How It Works demos Ali liked: a slate dark theme with a dot grid, sky blue for the model's numbers and emerald for top-p, Playground / How It Works tabs, and a slide-over drawer for the optional local models.
+
+**What the plan kept and what it rejected.**
+- *Kept:* the palette, type (Mulish / Instrument Sans / Spline Sans Mono), the tabbed shell, the drawer, and the Playground's 5/12 input pane next to a 7/12 bars pane.
+- *Rejected: the reference's numbers.* Its demos were mock-ups with hardcoded data: a made-up probability table, made-up "I love my m / mu / mus" percentages, and token chips that simply cut the text every 4 characters. That breaks the project's one rule (every number shown comes from the model), so the plan wires each How It Works demo to the real GPT-2 worker instead (milestone U3).
+- *Rejected: Tailwind from a CDN and an icon font.* The design values became CSS custom properties in the existing stylesheet, plus five inline SVG icons: no new dependencies.
+- *Kept from the current app, though the reference dropped them:* the token strip, compare columns, loading bar, timings, the "Finishing the word…" label, byte tokens and the limitations.
+
+**Decisions (Ali took the proposed defaults).** Automatic light/dark, with dark as the primary design. Fonts self-hosted (`public/fonts/`, 96 KB, SIL OFL licence alongside), so there are no third-party requests. In compare mode the editor and controls become a band across the top, with the model columns at full width below (three columns at 7/12 width would be about 230 px each). The How It Works sandbox gets its own sliders.
+
+**U1 built.** The design values use `light-dark()` (one list for both themes, and `data-theme` can force either one later). A sticky header holds the brand, tabs and status pill; the tabs follow the ARIA pattern (arrow keys, Home/End) and live in the URL hash (`#how-it-works`, so Back works and the page can be linked to). The local-models panel and setup guide moved into a native `<dialog>` drawer. The Playground uses the two-pane layout, and switches to the band layout in compare mode. How It Works shows the existing explainer for now (it gets rebuilt in U3).
+
+**QA (in-app browser, Qwen2.5-3B on :8080).** Build, lint and 71/71 tests pass. Fonts load (all three report `loaded`). Checked: solo and compare layouts at 1280 px, compare at 900 px, phone width at 375 px with no horizontal scroll, light and dark. The drawer opens with focus inside, closes on Esc and on a backdrop click, returns focus to its button, and connecting a server from it adds the column. Tab arrow keys and Back/Forward work, and text typed in the editor survives a tab switch.
+- *Fixed during QA:* at 375 px the sticky header took 223 px of the screen. Below 720 px it now scrolls away, drops the tagline and shortens the pill to "GPT-2 running" (151 px tall).
+- *Fixed during QA:* at 900 px compare mode stacked the editor and controls, pushing the columns below the fold. The band layout now starts at 768 px.

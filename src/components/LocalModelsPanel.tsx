@@ -25,7 +25,7 @@ interface PanelProps {
   onConnect(url: string): void
 }
 
-/** Connect / list local llama-server endpoints, with the setup guide. */
+/** Connect / list local llama-server endpoints, with the setup guide. Lives in the Local models drawer. */
 export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelProps) {
   // Suggest the first free port from 8080 up (the setup guide uses 8080, then 8081).
   const taken = new Set(models.map((m) => m.url))
@@ -48,15 +48,7 @@ export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelPr
   }
 
   return (
-    <section className="card local-panel" aria-labelledby="local-title">
-      <div className="card-head">
-        <h2 id="local-title">Compare with a model on your laptop</h2>
-      </div>
-      <p className="muted small intro">
-        GPT-2 is tiny. Run a bigger open model (up to about 7 billion parameters) on your own
-        computer with llama.cpp and watch both predict side by side. Your text only goes to your own
-        machine.
-      </p>
+    <div className="local-panel">
 
       {models.length > 0 && (
         <ul className="endpoint-list">
@@ -129,7 +121,7 @@ export function LocalModelsPanel({ models, onAdd, onRemove, onConnect }: PanelPr
         <summary>How do I start one? (about 5 minutes)</summary>
         <SetupGuide port={port ?? 8080} />
       </details>
-    </section>
+    </div>
   )
 }
 

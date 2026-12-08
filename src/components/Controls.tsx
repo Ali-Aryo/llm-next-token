@@ -16,9 +16,9 @@ export function Controls({ value, onChange, ghostOptions, ghostValue }: Props) {
     value.temperature === DEFAULT_SETTINGS.temperature && value.topP === DEFAULT_SETTINGS.topP
 
   return (
-    <section className="card controls" aria-labelledby="controls-title">
+    <section className="pane-section controls" aria-labelledby="controls-title">
       <div className="card-head">
-        <h2 id="controls-title">Settings</h2>
+        <h2 id="controls-title">Prediction controls</h2>
         {!isDefault && (
           <button
             type="button"

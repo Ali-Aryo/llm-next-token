@@ -49,7 +49,7 @@ export function TokenStrip({ tokens, text, stale, model, compact = false }: Prop
     )
   }
   return (
-    <section className="card strip-card" aria-labelledby="strip-title">
+    <section className="pane-section strip-card" aria-labelledby="strip-title">
       <div className="card-head">
         <h2 id="strip-title">How {model} sees your text</h2>
         <span className="muted small">
