@@ -24,6 +24,7 @@ dist-ssr
 *.sln
 *.sw?
 CLAUDE.md
+.env
 
 # Python verify env
 scripts/verify/.venv
