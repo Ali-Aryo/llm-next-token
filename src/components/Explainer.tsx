@@ -29,8 +29,8 @@ export function Explainer() {
           <p>
             A language model doesn't read letters or words. It reads <strong>tokens</strong>:
             common words, pieces of rarer words, punctuation. GPT-2 knows 50,257 of them. The
-            coloured chips show how your text gets split. Try "unbelievable" to watch one word
-            become four pieces.
+            coloured chips show how your text gets split. Try "unbelievable": on its own it becomes
+            four pieces, but type a word before it and "␣unbelievable" is a single token.
           </p>
         </article>
         <article className="card">

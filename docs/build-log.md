@@ -8,7 +8,10 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 
 | # | File | What it shows |
 |---|------|---------------|
-| _(added as they are produced)_ | | |
+| A1 | [`verify-2026-12-07.txt`](artefacts/verify-2026-12-07.txt) | QA: the app's pipeline vs. PyTorch on 13 prompts. fp32 matches to 3.8e-6 with identical top-20 rankings; fp16 matches top-1 on 13/13; q8 changes the top-1 on 5/13. |
+| A2 | [`weights-q8-once-upon-a.jpg`](artefacts/weights-q8-once-upon-a.jpg) vs. [`weights-fp16-once-upon-a.jpg`](artefacts/weights-fp16-once-upon-a.jpg) | Decision moment, side by side: "Once upon a" with the planned 8-bit weights (␣visit 8.9% first, ␣time 1.0% at #6) vs. fp16 (␣time 17.9%, PyTorch 17.7%). The reason the q8 default was rejected. |
+| A3 | [`reshuffle-1-m.jpg`](artefacts/reshuffle-1-m.jpg) → [`-2-mu`](artefacts/reshuffle-2-mu.jpg) → [`-3-mus`](artefacts/reshuffle-3-mus.jpg) | The partial-word rule: "…play with her m / mu / mus" → ␣mother 32% → ␣mum 37% → ␣music 35%, with the top-p line moving up as the options narrow. |
+| A4 | [`token-strip-unbelievable.jpg`](artefacts/token-strip-unbelievable.jpg) | Tokenization: "unbelievable" is one token with a leading space but four without (un·bel·iev·able, see entry below); "Antidisestablishmentarianism" → 5 pieces; 🎉 → three byte fragments ␣⟨F0 9F⟩ ⟨8E⟩ ⟨89⟩. |
 
 ---
 
@@ -56,3 +59,12 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 - **Bars:** rows are keyed by token id and positioned with `translateY(rank × 34px)`, so they glide to their new rank instead of jumping. Rows outside the top-p nucleus are faded, and a dashed line marks the cut-off. Byte-fragment tokens (e.g. the pieces of 🎉: `␣⟨F0 9F⟩ ⟨8E⟩ ⟨89⟩`) can't be inserted and have an explanatory tooltip.
 - **Model selector:** deferred to Stage 2. With one model, a one-option dropdown is UI noise; a status pill shows the model instead.
 - **Checked in the browser:** "I love my m → mu → mus" reshuffles ␣mom 23% → ␣music 57% → ␣music 82%. Tab accepts, a click inserts, temperature 0.3 sharpens instantly from cache (2 ms), the top-p line moves, and a fallback (`"I saw a xyzq"`) is explained. Checked in dark mode, in light mode and at 375 px width with no horizontal scroll.
+
+### 2026-12-07 — M3: artefacts, README, deploy config
+
+- Captured artefacts A2–A4 from the running app (Chrome, 1280×800).
+- **Finding for the explainer:** " unbelievable" (with a leading space) is a *single* GPT-2 token, but "unbelievable" at the very start of the text is four (un · bel · iev · able). The same word tokenizes differently depending on the space before it, which is a nice concrete example of why "tokens ≠ words".
+- **q8 in the browser is worse than in Node:** "Once upon a" → ␣visit 8.9% / ␣time 1.0% on WASM, vs. ␣visit 12.7% on Node's native CPU backend. The quantized kernels differ between backends, which is one more reason not to trust the 8-bit file.
+- `vite build` copies onnxruntime-web's WASM (26.9 MB, 6.8 MB gzipped) into `dist/`, so Netlify serves it from the same origin. The model weights still come from the Hugging Face CDN.
+- Added `netlify.toml` (build `npm run build`, publish `dist`, long cache headers for hashed assets). Not deployed yet: waiting for Ali's go-ahead.
+- Production build (`npm run preview`) checked on a cold cache: worker and WASM load from `/assets`, the model downloads (~250 MB, about 20 s here), and predictions work. Safari/Firefox and the deployed site are still to check.
