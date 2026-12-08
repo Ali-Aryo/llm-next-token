@@ -100,7 +100,8 @@ export function Limitations() {
         <li>
           <strong>Local models report their top 100, not every token.</strong> llama.cpp only
           sends a model's 100 most likely next tokens, so finishing a word searches only those, and
-          temperature is estimated from them (exact at 1.00). The local models are also compressed
+          temperature is estimated from them: exact at 1.00, typically within 2 percentage points
+          elsewhere. The local models are also compressed
           to 4 bits to fit on a laptop, which shifts their percentages slightly. GPT-2's column has
           neither limit.
         </li>

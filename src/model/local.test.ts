@@ -51,12 +51,29 @@ describe('temperTopN', () => {
   it('is exact (unchanged) at T = 1', () => {
     assert.deepEqual(temperTopN(p, 1), p)
   })
-  it('keeps the covered mass and the order at any T', () => {
+  it('keeps the order and never exceeds 100% at any T', () => {
     for (const t of [0.05, 0.3, 0.7, 1.5, 2.5]) {
       const q = temperTopN(p, t)
-      assert.ok(close(total(q), 0.85), `T=${t}`)
+      assert.ok(total(q) <= 1 + 1e-12, `T=${t} sum`)
       for (let i = 1; i < q.length; i++) assert.ok(q[i - 1] >= q[i], `T=${t} order`)
     }
+  })
+  it('lets the favourite take almost everything at very low T', () => {
+    // The unseen rest is no likelier than the last shown token, so it vanishes too.
+    assert.ok(temperTopN(p, 0.05)[0] > 0.999)
+  })
+  it('equals plain softmax when the N tokens are the whole vocabulary', () => {
+    const full = [0.6, 0.3, 0.1]
+    const q = temperTopN(full, 0.5)
+    const z = full.reduce((a, x) => a + x ** 2, 0)
+    full.forEach((x, i) => assert.ok(close(q[i], x ** 2 / z, 1e-12)))
+  })
+  it('matches softmax exactly when the unseen rest really is flat at p_N', () => {
+    // 3 shown tokens + 2 unseen tokens of 0.05 each (= p_N).
+    const all = [0.5, 0.35, 0.05, 0.05, 0.05]
+    const q = temperTopN(all.slice(0, 3), 2)
+    const z = all.reduce((a, x) => a + Math.sqrt(x), 0)
+    q.forEach((x, i) => assert.ok(close(x, Math.sqrt(all[i]) / z, 1e-12)))
   })
   it('sharpens below 1 and flattens above 1', () => {
     assert.ok(temperTopN(p, 0.5)[0] > p[0])
@@ -65,11 +82,13 @@ describe('temperTopN', () => {
   it('does not underflow at the lowest temperature', () => {
     const q = temperTopN([0.4, 1e-30, 1e-40], 0.05)
     assert.ok(q.every(Number.isFinite))
-    assert.ok(close(q[0], 0.4, 1e-12))
+    assert.ok(close(q[0], 1, 1e-12))
   })
   it('tolerates zero probabilities', () => {
     const q = temperTopN([0.5, 0], 0.5)
-    assert.deepEqual(q, [0.5, 0])
+    assert.ok(q.every(Number.isFinite))
+    assert.equal(q[1], 0)
+    assert.deepEqual(temperTopN([0, 0], 0.5), [0, 0])
   })
 })
 

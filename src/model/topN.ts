@@ -5,8 +5,10 @@
  *
  *  1. The partial-word filter can only search the N tokens returned. A word
  *     the model finds unlikely may have no match even though a token exists.
- *  2. Temperature is estimated: p^(1/T) renormalised over the N tokens, with
- *     the probability left outside the top N held fixed. At T = 1 it's exact.
+ *  2. Temperature is estimated. The probability outside the top N is modelled
+ *     as tokens no likelier than the Nth, and everything is reweighted by
+ *     p^(1/T). Exact at T = 1; measured against GPT-2's full logits in
+ *     scripts/verify/approx-temp.mts (median error ≤ 1.8 points at any T).
  */
 import { labelFromBytes, visibleWhitespace } from './bytes.ts'
 import { clampT, topPIndex } from './math.ts'
@@ -25,18 +27,30 @@ const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0)
 
 /**
  * Estimated probabilities at temperature T from raw (T = 1) top-N probabilities.
- * softmax(logit / T) restricted to the N tokens is p^(1/T) / Σ p^(1/T); scaling
- * by the covered mass keeps the result continuous at T = 1, where it is exact.
+ *
+ * Exactly, softmax(logit / T)_i = p_i^(1/T) / Σ_all p_j^(1/T), but the sum runs
+ * over the whole vocabulary and we only know N terms. The unknown rest has
+ * total probability 1 − Σp and every token in it is at most as likely as the
+ * Nth, so model it as (1 − Σp) / p_N tokens of probability p_N each.
+ *
+ * Exact at T = 1. Two simpler rules were measured and rejected: renormalising
+ * over the N (wrong at T = 1 itself) and holding the rest fixed (up to 46
+ * points off at low T). See docs/build-log.md, 2026-12-08 M6.
  */
 export function temperTopN(probs: readonly number[], temperature: number): number[] {
   const t = clampT(temperature)
+  if (t === 1 || probs.length === 0) return [...probs]
   const covered = sum(probs)
-  if (t === 1 || !(covered > 0)) return [...probs]
-  const logs = probs.map((p) => Math.log(p) / t) // log space: p^(1/T) underflows at low T
+  const rest = Math.max(0, 1 - covered)
+  const pN = Math.min(...probs)
+  // Log space: p^(1/T) underflows at low T.
+  const logs = probs.map((p) => Math.log(p) / t)
   const max = Math.max(...logs)
+  if (!Number.isFinite(max)) return [...probs] // all zero
   const w = logs.map((l) => Math.exp(l - max))
-  const z = sum(w)
-  return w.map((x) => (covered * x) / z)
+  const restW = rest > 0 && pN > 0 ? (rest / pN) * Math.exp(Math.log(pN) / t - max) : 0
+  const z = sum(w) + restW
+  return w.map((x) => x / z)
 }
 
 interface Labelled {

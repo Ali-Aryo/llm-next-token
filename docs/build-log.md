@@ -13,6 +13,10 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 | A3 | [`reshuffle-1-m.jpg`](artefacts/reshuffle-1-m.jpg) → [`-2-mu`](artefacts/reshuffle-2-mu.jpg) → [`-3-mus`](artefacts/reshuffle-3-mus.jpg) | The partial-word rule: "…play with her m / mu / mus" → ␣mother 32% → ␣mum 37% → ␣music 35%, with the top-p line moving up as the options narrow. |
 | A4 | [`token-strip-unbelievable.jpg`](artefacts/token-strip-unbelievable.jpg) | Tokenization: "unbelievable" is one token with a leading space but four without (un·bel·iev·able, see entry below); "Antidisestablishmentarianism" → 5 pieces; 🎉 → three byte fragments ␣⟨F0 9F⟩ ⟨8E⟩ ⟨89⟩. |
 | A5 | [`verify-local-Qwen2.5-3B-2026-12-08.txt`](artefacts/verify-local-Qwen2.5-3B-2026-12-08.txt) | QA for the local column: Qwen2.5-3B (Q4_K_M) via llama-server on the 13 verify prompts. Sorted top-N with Σp ≤ 1, `/tokenize` round-trips on 13/13, returned probabilities identical at T = 1 and T = 0.3 (raw), ~12–25 ms per call. |
+| A6 | [`compare-capital-of-france.jpg`](artefacts/compare-capital-of-france.jpg) | Compare mode with three models on "The capital of France is": GPT-2 ␣the 8.6% (␣Paris 3.2% at #5) vs. Qwen2.5-3B ␣Paris 50.7% vs. Qwen2.5-7B ␣Paris 43.9%. Both Qwens also rank runs of underscores (fill-in-the-blank quiz text) near the top. |
+| A7 | [`compare-token-strips-unbelievable.jpg`](artefacts/compare-token-strips-unbelievable.jpg) | Same word, different tokenizers: GPT-2 splits "unbelievable" into un · bel · iev · able (4), both Qwens into un · belie · vable (3). No column can finish the word from its own list, and each says so instead of inventing numbers. |
+| A8 | [`temperature-estimate-2026-12-08.txt`](artefacts/temperature-estimate-2026-12-08.txt) | Decision moment: three ways to estimate temperature from a top-100 list, scored against GPT-2's exact softmax. The first version ("holdRest") is 26 points off (median) at T = 0.3; the one shipped is exact at T = 1 and within 1.8 points (median) at every T. |
+| A9 | [`verify-local-Qwen2.5-7B-2026-12-08.txt`](artefacts/verify-local-Qwen2.5-7B-2026-12-08.txt) | QA for the 7B (Q4_K_M): same checks as A5. Round-trips 13/13, raw probabilities (identical at T = 1 and T = 0.3), median 23 ms per call warm. |
 
 ---
 
@@ -82,7 +86,7 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 **Decision moment: N = 100, not 20 (deviation from the spec).** The spec asks llama-server for the top 20 (`n_probs: 20`). The AI proposed requesting 100 and showing 20, because the partial-word filter and the temperature estimate can only use what the server returns. Measured on Qwen2.5-3B: median 12 ms for N = 100 vs. 12 ms for N = 20 (warm), so the wider search is free.
 
 **Findings from the live server (llama.cpp build b12977), each now handled in code.**
-- *Raw probabilities confirmed.* The `top_logprobs` list is identical at request temperature 1 and 0.3 (max |Δp| = 0), so the app's own temperature is the only one applied. For local columns it is an *estimate*: p^(1/T) renormalised over the top 100, holding the probability outside the top 100 fixed, so it is exact at T = 1 and continuous around it.
+- *Raw probabilities confirmed.* The `top_logprobs` list is identical at request temperature 1 and 0.3 (max |Δp| = 0), so the app's own temperature is the only one applied. For local columns it is an *estimate*: p^(1/T) renormalised over the top 100, holding the probability outside the top 100 fixed, so it is exact at T = 1 and continuous around it. *(Replaced in M6: measured, this version was badly off at low T. See the M6 entry.)*
 - *Empty text.* Qwen adds no start-of-text token, so an empty prompt evaluates nothing and returns no probabilities. *Fix:* retry with the model's own `bos_token` from `/props` (`<|endoftext|>`), the same idea as GPT-2's empty context. Qwen's prediction from nothing is "Human" 39.5%, then "import" and "#": its training data starts many documents with chat transcripts and code.
 - *Text longer than the context.* With `-c 2048` the server rejects long prompts (`exceed_context_size_error`, reporting `n_ctx`). *Fix:* tokenize and send the last `n_ctx − 8` token ids, like GPT-2 keeping its last 1024 tokens. After the first overflow, longer contexts skip the failing request (7 → 3 server calls per keystroke).
 - *Model names.* `/v1/models` reports the `-hf` alias (`mradermacher/Qwen2.5-3B-GGUF:Q4_K_M`); the UI shows "Qwen2.5-3B · Q4_K_M".
@@ -128,3 +132,23 @@ Running log for the As6 report: process artefacts, AI-collaboration decision mom
 - A hung (rather than dead) server. Columns not blocking each other comes from the design (one coalescer per server, a 30 s timeout), not from a test with an artificially slow server.
 
 **Follow-up (Ali's feedback): the port must match.** Ali pointed out that the server address has to match the `--port` in the serve command (`--port 8081` → `localhost:8081`), and the UI didn't make that link. *Done:* the setup guide's commands now follow the port typed in the Server address field (type `localhost:9000` and step 2 becomes `--port 9000`, with the 7B command on the next port). A hint under the field and a note in step 2 say the two must match.
+
+### 2026-12-08 — M6: docs, temperature check, 7B
+
+**README.** New "Run a local model" section (the in-app guide links to its `#run-a-local-model` anchor): install per OS, the one-line `llama-server` command, Connect (with the port-must-match note), the 7B command, notes on privacy and Safari, and "How exact is a local column?". Also updated: How it works, commands, limitations, project layout and credits.
+
+**Decision moment: the AI's first temperature estimate was wrong (found by measuring it).** Local servers only report their top 100, so temperature has to be estimated. The M4 version (proposed and written by the AI) applied p^(1/T) to the top 100 and held the probability of everything outside it fixed. While building the planned accuracy artefact, the AI scored it against the exact answer, using GPT-2, where the full softmax is known: the same top-100 cut, estimated vs. exact, on the 13 verify prompts (`npm run verify:temperature`, A8).
+- *Result:* median 26 percentage points off at T = 0.3, worst case 46. At low T the probability outside the top 100 really shrinks towards 0, but the estimate kept it fixed, so the bars were squashed down exactly where the slider is most dramatic.
+- *Alternatives measured:* renormalising over the top 100 only (good at low T, but 5.3 points off at T = 1, where 39% of the probability sits outside the top 100), and modelling the unseen rest as (1 − Σp)/p₁₀₀ tokens, each as likely as the 100th.
+- *Shipped:* the last one. It is exact at T = 1, within 1.8 points (median) at every temperature, and 13.4 points at worst (T = 1.5 on "1, 2, 3, 4,"). The explainer and README now give these numbers instead of saying "approximate".
+- *Why it matters for the report:* the first version passed its unit tests (they tested properties like "keeps the covered mass", not accuracy). Only comparing against a known exact answer showed it was wrong; the tests now check behaviour that matches the exact case.
+
+**The 7B (Ali's demo model).** `mradermacher/Qwen2.5-7B-GGUF:Q4_K_M` (4.7 GB download) on port 8081, next to the 3B on 8080. `npm run verify:local` (A9): all checks pass; median 23 ms per call warm vs. ~12 ms for the 3B, still far below GPT-2's ~100 ms in the browser. Selected prompts, top-1 across the three models:
+
+| Prompt | GPT-2 (fp16) | Qwen2.5-3B | Qwen2.5-7B |
+|---|---|---|---|
+| "Once upon a" | ␣time 17.9% | ␣time 96.7% | ␣time 99.2% |
+| "The capital of France is" | ␣the 8.6% | ␣Paris 50.7% | ␣Paris 43.9% |
+
+Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3B and spreads more probability over quiz-style blanks (A6). Checked in the dev server with all three columns live (A6, A7); 3 columns fit side by side at 1400 px.
+

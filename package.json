@@ -10,7 +10,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "verify": "node scripts/verify/compare.mts",
     "preview": "vite preview",
-    "verify:local": "node scripts/verify/local.mts"
+    "verify:local": "node scripts/verify/local.mts",
+    "verify:temperature": "node scripts/verify/approx-temp.mts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
