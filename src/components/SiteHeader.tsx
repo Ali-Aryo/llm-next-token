@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react'
 import type { NextTokenState } from '../hooks/useNextToken.ts'
 import { panelId, tabId, type PageTab } from '../hooks/usePageTab.ts'
+import { useTheme, type ThemePref } from '../hooks/useTheme.ts'
 import { Icon } from './Icon.tsx'
 
 const TABS: { id: PageTab; label: string }[] = [
@@ -76,6 +77,7 @@ export function SiteHeader({ tab, onTab, gpt2, localReady, onOpenLocal }: Props)
 
         <div className="header-right">
           <StatusPill state={gpt2} />
+          <ThemeButton />
           <button type="button" className="button-quiet" onClick={onOpenLocal}>
             <Icon name="sliders" />
             Local models
@@ -89,6 +91,28 @@ export function SiteHeader({ tab, onTab, gpt2, localReady, onOpenLocal }: Props)
         </div>
       </div>
     </header>
+  )
+}
+
+const NEXT_THEME: Record<ThemePref, ThemePref> = { system: 'light', light: 'dark', dark: 'system' }
+const THEME_ICON = { system: 'monitor', light: 'sun', dark: 'moon' } as const
+const THEME_LABEL: Record<ThemePref, string> = { system: 'System', light: 'Light', dark: 'Dark' }
+
+/** Cycles System → Light → Dark. */
+function ThemeButton() {
+  const [pref, setPref] = useTheme()
+  const next = NEXT_THEME[pref]
+  const label = `Theme: ${THEME_LABEL[pref]}. Switch to ${THEME_LABEL[next]}.`
+  return (
+    <button
+      type="button"
+      className="icon-button theme-button"
+      onClick={() => setPref(next)}
+      aria-label={label}
+      title={label}
+    >
+      <Icon name={THEME_ICON[pref]} />
+    </button>
   )
 }
 

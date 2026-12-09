@@ -4,13 +4,15 @@
 
 ChatGPT feels like it "writes answers". Underneath, it repeatedly does one small thing: it looks at the text so far, gives every token in its vocabulary a probability, and picks one. This app makes that loop visible with a real model (GPT-2) running entirely in your browser. Nothing is simulated: every percentage on screen comes straight from the model's output.
 
-![Typing "…play with her m": GPT-2's top 20 completions, with "mother" at 32%](docs/screenshot.jpg)
+![The Playground: typing "She wanted to play with her m" shows GPT-2's top 20 ways to finish the word, with "␣mother" at 27.5% and "mother" as gray ghost text](docs/screenshot.jpg)
 
 - **Ghost text:** GPT-2's #1 guess appears in gray after your cursor. Press <kbd>Tab</kbd> to accept it.
 - **Live top-20 bars:** the 20 most likely next tokens out of 50,257, updated on every keystroke. Click one to insert it.
 - **Mid-word predictions:** halfway through a word, the bars show only tokens that start with the letters typed, rescaled to 100%. Watch them reshuffle as you type `m → mu → mus`.
 - **Token strip:** your text as GPT-2 sees it, split into coloured tokens (hover for the ID).
 - **Temperature and top-p:** see how the sampling knobs chatbots use reshape the distribution.
+- **How It Works tab:** five small hands-on demos (tokens, scoring one token at a time, finishing a word, temperature and top-p, vocabulary sizes), all running on the same live GPT-2, plus the honest limitations.
+- **Light and dark:** follows your system, or pick one with the theme button.
 - **Compare with a bigger model (optional):** run an open model such as Qwen2.5-3B on your own laptop with [llama.cpp](https://github.com/ggml-org/llama.cpp) and watch it predict side by side with GPT-2, each with its own tokens. [Set it up in about 5 minutes.](#run-a-local-model)
 
 Built for IAT 111 (SFU, Fall 2026) as a teaching tool for people who use chatbots but have never seen inside one.
@@ -29,7 +31,7 @@ bars, ghost text, token strip ◄── result
 2. **Forward pass.** The text becomes token ids (an empty text becomes `<|endoftext|>`). One forward pass gives a logit for every vocabulary token at the last position. The last-position logits are cached per context string, so typing letters inside a word, or moving a slider, needs no new model run (1–3 ms instead of ~100 ms).
 3. **Probabilities.** `softmax(logits / T)` over all 50,257 tokens, then the top 20 come from a size-k heap with no full sort. Top-p marks where the cumulative probability first reaches *p*.
 4. **The partial-word rule.** GPT-2 tokens carry their leading space (`␣mom`, not `mom`). The text is split into *context* + *partial word*, following GPT-2's own pre-tokenizer (`"I love my m"` → `"I love my"` + `"␣m"`). The model runs on the context, and only tokens whose text starts with the partial word are kept and renormalised. That's exact, because every logit is available. If the top match *is* the partial word (the word looks finished), the view switches to the next token after the full text. If nothing matches, it falls back to the full text and says so.
-5. **No stale ghosts.** The main thread keeps one request in flight and only sends the newest text when it returns (coalescing, no fixed debounce). The ghost is only drawn when the result belongs to exactly the text in the editor.
+5. **No stale ghosts.** The main thread keeps one request in flight and only sends the newest text when it returns (coalescing, no fixed debounce). Each requester has its own pending slot (a "lane": the editor, and each How It Works demo), with the editor served first, so a demo can never replace what the editor asked for. The ghost is only drawn when the result belongs to exactly the text in the editor.
 
 **Local model columns** (optional) talk to a `llama-server` on the visitor's own machine (`POST /completion` with `n_probs: 100`, `POST /tokenize`). The same pipeline runs on the top 100 tokens the server returns (`src/model/topN.ts`), with two honest differences: the mid-word filter can only search those 100, and temperature is estimated from them (see [Run a local model](#run-a-local-model)). Each server has its own request queue, so a slow one never holds up GPT-2.
 
@@ -51,7 +53,7 @@ The 8-bit file would have halved the download, but it changed GPT-2's favourite 
 
 GPT-2 is small (124M parameters, 2019). To see a newer, bigger model make the same kind of prediction, run one on your own computer with [llama.cpp](https://github.com/ggml-org/llama.cpp) and connect it to the page. It works with the hosted site and with `npm run dev`. Your text only goes to your own machine.
 
-!["The capital of France is" in compare mode: GPT-2's top guess is "the" (8.6%), while Qwen2.5-3B and 7B both put "Paris" first (50.7% and 43.9%)](docs/artefacts/compare-capital-of-france.jpg)
+!["The capital of France is" in compare mode: GPT-2's top guess is "the" (8.6%), while Qwen2.5-3B and 7B both put "Paris" first (50.7% and 43.9%)](docs/artefacts/ui-after-compare-capital-of-france.jpg)
 
 **1. Install llama.cpp**
 
@@ -69,7 +71,7 @@ llama-server -hf mradermacher/Qwen2.5-3B-GGUF:Q4_K_M --port 8080 -c 2048
 
 Leave that terminal open. It's ready when it says the server is listening.
 
-**3. Connect.** In the page's *Compare with a model on your laptop* panel, enter `http://localhost:8080` and click **Connect**. **The port in the address must match the number after `--port`**: `--port 8081` → `http://localhost:8081`. The setup guide in the page fills in the commands for whatever address you type. Chrome and Edge ask to allow access to your local network; choose *Allow*.
+**3. Connect.** Click **Local models** at the top right of the page, enter `http://localhost:8080` and click **Connect**. **The port in the address must match the number after `--port`**: `--port 8081` → `http://localhost:8081`. The setup guide in the page fills in the commands for whatever address you type. Chrome and Edge ask to allow access to your local network; choose *Allow*.
 
 **A second, bigger model** (7B, about 4.7 GB, needs ~16 GB of memory). Start it in another terminal on its own port and connect `http://localhost:8081`:
 
@@ -139,9 +141,11 @@ The fp32 run downloads ~500 MB once and fails if any prompt differs from PyTorch
 ```
 src/model/        pure pipeline (math, predict, topN, bytes, lru) + GPT-2 worker/client/runtime
                   + llama-server client (llamaApi, llamaClient) and the local-models store
-src/components/   Editor (mirror-div ghost text), ModelColumn, CandidateBars, TokenStrip, Controls,
-                  LocalModelsPanel, SetupGuide, Explainer, LoadingBar
-src/hooks/        useNextToken (GPT-2 worker), useLocalModels (llama-server store)
+src/components/   SiteHeader (tabs, status, theme), Editor (mirror-div ghost text), ModelColumn,
+                  CandidateBars, TokenStrip, Controls, TryChips, HowItWorks (the five demos),
+                  Drawer + LocalModelsPanel + SetupGuide, LoadingBar, Icon
+src/hooks/        useNextToken (editor lane), useGpt2Demo (demo lanes), useLocalModels
+                  (llama-server store), usePageTab (URL hash), useTheme
 scripts/verify/   PyTorch reference (reference.py), Node comparison (compare.mts),
                   llama-server checks (local.mts), temperature-estimate measurement (approx-temp.mts)
 docs/             build log and process artefacts
@@ -149,4 +153,4 @@ docs/             build log and process artefacts
 
 ## Credits
 
-GPT-2 by OpenAI · ONNX export by [Xenova](https://huggingface.co/Xenova/gpt2) · [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime Web · local models via [llama.cpp](https://github.com/ggml-org/llama.cpp), Qwen2.5 by Alibaba Cloud (GGUF quantisations by [mradermacher](https://huggingface.co/mradermacher)) · built by Ali Shamsi.
+GPT-2 by OpenAI · ONNX export by [Xenova](https://huggingface.co/Xenova/gpt2) · [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime Web · local models via [llama.cpp](https://github.com/ggml-org/llama.cpp), Qwen2.5 by Alibaba Cloud and Gemma 3 by Google (GGUF quantisations by [mradermacher](https://huggingface.co/mradermacher)) · fonts: Mulish, Instrument Sans and Spline Sans Mono (SIL Open Font License, self-hosted) · built by Ali Shamsi.

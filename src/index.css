@@ -43,7 +43,7 @@
   /* Text */
   --text: light-dark(#0f172a, #f1f5f9);
   --muted: light-dark(#475569, #94a3b8);
-  --ghost: light-dark(#8a97a8, #6b7a90);
+  --ghost: light-dark(#738196, #6b7a90);
 
   /* Primary (sky): the model's numbers, links, focus */
   --accent: light-dark(#0369a1, #38bdf8);
@@ -58,7 +58,7 @@
   --topp-soft-text: light-dark(#065f46, #a7f3d0);
 
   --amber: light-dark(#b45309, #f59e0b);
-  --bar-outside: light-dark(#cbd5e1, #3b4556);
+  --bar-outside: light-dark(#9aa6b8, #3b4556);
   --track: light-dark(#e2e8f0, #0d0f12);
   --danger: light-dark(#c2410c, #fb923c);
   --ok: var(--topp);
@@ -1799,4 +1799,9 @@ button.mini-button:hover {
 .button-quiet:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.theme-button {
+  width: 38px;
+  height: 38px;
 }

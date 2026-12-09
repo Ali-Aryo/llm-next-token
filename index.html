@@ -10,6 +10,13 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Next-Token Visualizer</title>
+    <script>
+      // Apply a saved light/dark choice before first paint (see src/hooks/useTheme.ts).
+      try {
+        var t = localStorage.getItem('ntv.theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
     <meta name="description" content="See, live as you type, how a real language model (GPT-2) picks its next token." />
   </head>
   <body>
