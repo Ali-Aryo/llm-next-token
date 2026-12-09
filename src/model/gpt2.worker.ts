@@ -47,6 +47,20 @@ function load(variant: Variant = DEFAULT_VARIANT): Promise<Gpt2> {
   return loading
 }
 
+function tokenPieces(g: Gpt2, text: string): TokenPiece[] {
+  return encode(g.tokenizer, text).map((id) => ({
+    id,
+    piece: g.vocab.decoded[id],
+    display: g.vocab.display[id],
+    isByte: g.vocab.isByte[id] === 1,
+  }))
+}
+
+async function handleTokenize(req: Extract<WorkerRequest, { type: 'tokenize' }>) {
+  const g = gpt2 ?? (await load())
+  post({ type: 'tokens', reqId: req.reqId, text: req.text, tokens: tokenPieces(g, req.text) })
+}
+
 async function handlePredict(req: Extract<WorkerRequest, { type: 'predict' }>) {
   const g = gpt2 ?? (await load())
   const t0 = performance.now()
@@ -65,12 +79,7 @@ async function handlePredict(req: Extract<WorkerRequest, { type: 'predict' }>) {
   }
 
   const result = await predict(req.text, req.opts, g.vocab, getLogits)
-  const tokens: TokenPiece[] = encode(g.tokenizer, req.text).map((id) => ({
-    id,
-    piece: g.vocab.decoded[id],
-    display: g.vocab.display[id],
-    isByte: g.vocab.isByte[id] === 1,
-  }))
+  const tokens = tokenPieces(g, req.text)
 
   post({
     type: 'result',
@@ -85,11 +94,16 @@ async function handlePredict(req: Extract<WorkerRequest, { type: 'predict' }>) {
 
 self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const msg = e.data
-  const run = msg.type === 'load' ? load(msg.variant) : handlePredict(msg)
+  const run =
+    msg.type === 'load'
+      ? load(msg.variant)
+      : msg.type === 'tokenize'
+        ? handleTokenize(msg)
+        : handlePredict(msg)
   run.catch((err: unknown) => {
     post({
       type: 'error',
-      reqId: msg.type === 'predict' ? msg.reqId : undefined,
+      reqId: msg.type === 'load' ? undefined : msg.reqId,
       message: err instanceof Error ? err.message : String(err),
     })
     if (msg.type === 'load') loading = null // allow a retry

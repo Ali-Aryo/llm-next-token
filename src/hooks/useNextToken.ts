@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getGpt2Client } from '../model/gpt2Client.ts'
+import { EDITOR_LANE, getGpt2Client } from '../model/gpt2Client.ts'
 import type {
   LoadProgress,
   PredictOptions,
@@ -41,7 +41,9 @@ export function useNextToken(text: string, opts: PredictOptions): NextTokenState
 
   useEffect(
     () =>
-      getGpt2Client().subscribe((msg) => {
+      getGpt2Client().subscribe((msg, lane) => {
+        // Other lanes (How It Works cards) have their own hooks.
+        if (lane !== null && lane !== EDITOR_LANE) return
         switch (msg.type) {
           case 'progress':
             setState((s) => ({ ...s, progress: msg.progress }))

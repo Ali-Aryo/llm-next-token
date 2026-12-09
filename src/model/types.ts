@@ -98,6 +98,8 @@ export interface Provider {
 export type WorkerRequest =
   | { type: 'load'; variant: Variant }
   | { type: 'predict'; reqId: number; text: string; opts: PredictOptions }
+  /** Tokens only, no forward pass (the How It Works tokenizer card). */
+  | { type: 'tokenize'; reqId: number; text: string }
 
 export interface LoadProgress {
   /** Bytes downloaded so far, across all files. */
@@ -128,3 +130,4 @@ export type WorkerResponse =
       tokens: TokenPiece[]
       timings: Timings
     }
+  | { type: 'tokens'; reqId: number; text: string; tokens: TokenPiece[] }

@@ -213,3 +213,20 @@ Bigger is not simply "more confident": the 7B is *less* sure of Paris than the 3
 - **Friendly model names** for local columns (`src/model/modelNames.ts`, 3 new tests): "gemma-3-4b-pt" → "Gemma 3 4B", "Qwen2.5-3B" → "Qwen2.5 3B". Chat-tuned builds get "(chat)" added, since chat tuning skews the raw odds. Names it doesn't recognise pass through unchanged.
 
 **QA.** Build and lint pass; 74/74 tests. Checked with full-resolution headless-Chrome screenshots at 1440 px: solo dark, solo light, and compare with Qwen2.5 3B + 7B live. *Fixed:* in light mode the bar track (`--bg`) was nearly the same colour as the row, so the track has its own token now.
+
+### 2026-12-08 — U3: How It Works on the live model
+
+**Why the client changed first.** `Gpt2Client` coalesced *all* requests into one pending slot. A demo card asking GPT-2 something would have silently replaced the Playground's latest request, which is exactly the stale-result bug the coalescing was built to avoid. So the client now has **lanes** (`src/model/lanes.ts`, 3 new tests): one pending slot per lane (the editor and each card), still one request in flight, and the editor always served first. Replies are matched to lanes by request id, and stale replies are dropped per lane. The worker gained a `tokenize` message (no forward pass) for the tokenizer card.
+
+**The five cards (all live GPT-2 except the vocabulary sizes, which are facts about each model):**
+1. *Tokenization:* type a word or pick unbelievable / tokenization / Saskatchewan / 🎉, with a "space in front" toggle. Shows un·bel·iev·able (4) vs ␣unbelievable (1), and the emoji as three byte fragments.
+2. *Scoring:* top 5 after "Once upon a", plus how much the other 50,252 tokens share. "Add ␣time and ask again" appends the #1 token and re-predicts: the whole "one token at a time" loop, one click per step.
+3. *Filtering:* "I love my m / mu / mus" → ␣mom 23% → ␣music 57% → ␣music 82%, with the pre-rescaling share (5% → 0.5%).
+4. *Temperature and top-p:* its own sliders, top 8, and bar length = share of 100%, so the bars visibly change (T = 0.3: ␣time 92%; T = 2: nothing above 1%). The emerald cut-off line moves with top-p.
+5. *Vocabularies:* GPT-2 50,257 / Qwen2.5 3B 151,936 / Gemma 3 4B 262,144, from the tokenizer and from llama-server (artefacts A5, A10).
+
+Plus the limitations card, a "See how it works" link under the Playground editor, and a "Try it in the Playground" button. The old static explainer is gone; its text became the card intros.
+
+**Checked against the reference script first.** Before writing the card text I ran the same GPT-2 code in Node to confirm the claims: "unbelievable" → un | bel | iev | able, " unbelievable" → one token, and "I love my m" → ␣mom, ␣mother, ␣music, ␣man, ␣money. The browser shows slightly different percentages from that Node run (23.1% vs 24.0% for ␣mom: the WASM and CPU fp16 kernels differ). The text names no percentages, so it holds either way.
+
+**QA.** Build and lint pass; 77/77 tests. Headless-Chrome screenshots at 1440 px and 375 px (no horizontal scroll). Clicked through the cards in a script: picked 🎉, stepped to "mus", pressed "Add … and ask again", and set the sandbox temperature to 0.3. Afterwards the Playground editor still read "Once upon a", so the lanes keep the cards' requests apart from the editor. *Fixed:* the top-p label overlapped its own dashed line, and "small" link buttons ("Clear", "Start over") rendered at body size because `font: inherit` overrode `.small`.

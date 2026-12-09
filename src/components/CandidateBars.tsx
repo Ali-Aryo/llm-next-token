@@ -1,5 +1,6 @@
 import type { ColumnInfo, DisplayCandidate, PredictResult } from '../model/types.ts'
 import { visibleWhitespace } from '../model/bytes.ts'
+import { count, pct } from '../format.ts'
 
 interface Props {
   result: PredictResult | null
@@ -13,10 +14,6 @@ interface Props {
 
 export const ROW_H = 34 // px; keep in sync with --row-h in index.css
 
-const pct = (p: number) =>
-  p >= 0.995 ? `${(p * 100).toFixed(0)}%` : p >= 0.001 ? `${(p * 100).toFixed(1)}%` : '<0.1%'
-
-const count = (n: number) => n.toLocaleString('en-US')
 
 /** Last ~40 characters of a context, for the label. */
 function tail(s: string, n = 40) {

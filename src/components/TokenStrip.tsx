@@ -10,7 +10,7 @@ interface Props {
   compact?: boolean
 }
 
-function Chips({ tokens, stale, model }: Pick<Props, 'tokens' | 'stale' | 'model'>) {
+export function TokenChips({ tokens, stale, model }: Pick<Props, 'tokens' | 'stale' | 'model'>) {
   return (
     <ol className={`strip${stale ? ' is-stale' : ''}`} aria-label={`${model} tokens`}>
       {tokens.map((t, i) => (
@@ -43,7 +43,7 @@ export function TokenStrip({ tokens, text, stale, model, compact = false }: Prop
         {tokens.length === 0 ? (
           <p className="muted small">Type something to see it split into tokens.</p>
         ) : (
-          <Chips tokens={tokens} stale={stale} model={model} />
+          <TokenChips tokens={tokens} stale={stale} model={model} />
         )}
       </div>
     )
@@ -59,7 +59,7 @@ export function TokenStrip({ tokens, text, stale, model, compact = false }: Prop
       {tokens.length === 0 ? (
         <p className="muted">Type something to see it split into tokens.</p>
       ) : (
-        <Chips tokens={tokens} stale={stale} model={model} />
+        <TokenChips tokens={tokens} stale={stale} model={model} />
       )}
       <p className="muted small">
         Hover a chip to see its ID. <span className="mono">␣</span> is a space: in {model} the space

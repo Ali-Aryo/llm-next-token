@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { Controls } from './components/Controls.tsx'
 import { Drawer } from './components/Drawer.tsx'
 import { Editor, type EditorHandle } from './components/Editor.tsx'
-import { Explainer, Limitations, TryChips } from './components/Explainer.tsx'
+import { HowItWorks } from './components/HowItWorks.tsx'
 import { Icon } from './components/Icon.tsx'
 import { LoadingBar } from './components/LoadingBar.tsx'
 import { LocalModelsPanel, LocalPlaceholder } from './components/LocalModelsPanel.tsx'
 import { ModelColumn, type ColumnStatus } from './components/ModelColumn.tsx'
 import { SiteHeader } from './components/SiteHeader.tsx'
 import { TokenStrip } from './components/TokenStrip.tsx'
+import { TryChips } from './components/TryChips.tsx'
 import { useLocalModels } from './hooks/useLocalModels.ts'
 import { useNextToken, type NextTokenState } from './hooks/useNextToken.ts'
 import { panelId, tabId, usePageTab } from './hooks/usePageTab.ts'
@@ -199,6 +200,19 @@ export default function App() {
                   </div>
                 </div>
                 <TryChips current={text} onPick={insert} />
+                <p className="muted small new-here">
+                  New to this?{' '}
+                  <a
+                    href="#how-it-works"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setTab('learn')
+                    }}
+                  >
+                    See how it works
+                  </a>{' '}
+                  in five small demos.
+                </p>
               </section>
 
               {/* In compare mode each column has its own strip. */}
@@ -239,7 +253,8 @@ export default function App() {
             <div>
               <h2>How language models choose words</h2>
               <p className="muted">
-                Short, hands-on demos. Everything runs right here in your browser.
+                Small hands-on demos. Every number comes from the same GPT-2 that runs the
+                Playground, right here in your browser.
               </p>
             </div>
             <button type="button" className="button" onClick={() => setTab('playground')}>
@@ -247,8 +262,7 @@ export default function App() {
               Try it in the Playground
             </button>
           </div>
-          <Explainer />
-          <Limitations />
+          <HowItWorks active={tab === 'learn'} />
         </div>
       </main>
 
