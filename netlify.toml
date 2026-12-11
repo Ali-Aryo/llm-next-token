@@ -4,6 +4,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # onnxruntime-node (a transformers.js dependency, used only by the Node verify
+  # scripts) downloads CUDA 12 binaries on Linux x64 during npm install. The site
+  # runs onnxruntime-web in the browser and never needs them.
+  ONNXRUNTIME_NODE_INSTALL = "skip"
 
 # Vite fingerprints everything in /assets, so it can be cached forever.
 [[headers]]
